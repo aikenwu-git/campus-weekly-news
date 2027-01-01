@@ -36,14 +36,14 @@
 > 采用极简两栏布局与超椭圆（Squircle）连续曲率圆角设计，左侧调控参数、右侧纯净输出标题，支持一键复制与导出 TXT。
 
 <p align="center">
-  <img src="docs/preview-main.png" alt="主工作台界面预览" width="96%" />
+  <img src="docs/preview-main-1080p.png" alt="主工作台界面 1080p 预览" width="96%" />
 </p>
 
 <details>
-<summary>⚙️ <strong>点击展开：设置面板预览（网络模式 / 板块筛选 / 共享链接导入 / 数据源状态）</strong></summary>
+<summary>⚙️ <strong>点击展开：设置面板 1080p 预览（网络模式 / 板块筛选 / 共享链接导入 / 数据源状态）</strong></summary>
 <br />
 <p align="center">
-  <img src="docs/preview-settings.png" alt="设置面板界面预览" width="92%" />
+  <img src="docs/preview-settings-1080p.png" alt="设置面板界面 1080p 预览" width="92%" />
 </p>
 </details>
 
@@ -56,7 +56,7 @@
 | 版本 | 适合人群 | 特点 |
 | :--- | :--- | :--- |
 | 🟢 **Windows 免安装单文件版** (`CampusWeeklyNews-*-win64.exe`) | **绝大多数同学 / 校园机房电脑** | **无需安装 Python**，双击直接无黑框打开网页，关掉网页自动退出 |
-| 🔵 **轻量源码绿色版** (`CampusWeeklyNews-*-portable-source.zip`) | 已装 Python 或想自己改源的用户 | 体积不到 30 KB，解压后双击 `启动校园新闻工作台.vbs` 无黑框启动 |
+| 🔵 **轻量源码绿色版** (`CampusWeeklyNews-*-portable-source.zip`) | 已装 Python 或想自己改源的用户 | 零 `pip` 依赖、内嵌思源黑体离线字体，解压后双击 `启动校园新闻工作台.vbs` 无黑框启动 |
 
 > 💡 **贴心设计**：无论哪种方式启动，正常按 `F5` 刷新页面都不会掉线；关闭浏览器标签页约 **4 秒** 后，后台服务会自动干净退出，不残留后台进程。
 
@@ -116,10 +116,11 @@ campus-weekly-news/
 ├── .github/workflows/
 │   └── release.yml             # 🏷️ 推送 v* 标签自动打包 Windows EXE 与源码包并发布 Release
 ├── docs/
-│   ├── preview-main.png        # 🖼️ 主工作台界面预览图
-│   └── preview-settings.png    # 🖼️ 设置弹窗界面预览图
+│   ├── preview-main-1080p.png     # 🖼️ 主工作台界面 1080p 预览图
+│   └── preview-settings-1080p.png # 🖼️ 设置弹窗界面 1080p 预览图
 ├── web/
-│   └── index.html              # 🎨 极简两栏超椭圆风格可视化前端
+│   ├── index.html                 # 🎨 极简两栏超椭圆风格可视化前端
+│   └── fonts/                     # 🔤 内嵌开源离线字体（思源黑体 Regular）
 ├── web_app.py                  # 🌐 本地多线程 HTTP 服务（含心跳自动退出与打包适配）
 ├── main.py                     # ⌨️ 命令行入口
 ├── config.py                   # 📡 国内外权威数据源配置
