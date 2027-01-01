@@ -201,6 +201,8 @@
       align-items: center;
       justify-content: center;
       gap: 7px;
+      white-space: nowrap;
+      flex-shrink: 0;
       transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.22s var(--ease-out), transform 0.14s var(--ease-out), opacity 0.2s;
     }
     .btn:hover:not(:disabled) {
@@ -997,6 +999,9 @@
     async function loadConfig() {
       loadPrefs();
       syncQuickNumPills();
+      if (new URLSearchParams(window.location.search).get("settings") === "1") {
+        openSettings("general");
+      }
       try {
         const res = await fetch("/api/config");
         const data = await res.json();

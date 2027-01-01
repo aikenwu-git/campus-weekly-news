@@ -1,10 +1,13 @@
-# Python bytecode & cache
+# Python bytecode & packaging cache
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .venv/
 venv/
+build/
+dist/
+*.spec
 
 # Runtime generated data & local user config
 output/

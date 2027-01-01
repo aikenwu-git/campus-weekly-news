@@ -24,8 +24,10 @@ from processor import deduplicate_and_rank, select_items
 from reporter import build_ticker_text, generate_markdown_report
 from storage import load_from_sqlite, save_to_json, save_to_sqlite
 
-BASE_DIR = Path(__file__).resolve().parent
-WEB_DIR = BASE_DIR / "web"
+IS_FROZEN = bool(getattr(sys, "frozen", False))
+BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+WEB_DIR = RESOURCE_DIR / "web"
 OUTPUT_DIR = BASE_DIR / "output"
 DB_PATH = OUTPUT_DIR / "news.db"
 
@@ -408,7 +410,8 @@ def main() -> int:
     parser.add_argument(
         "--auto-exit",
         action="store_true",
-        help="网页关闭后自动退出后台服务（适合无窗口启动模式）",
+        default=IS_FROZEN,
+        help="网页关闭后自动退出后台服务（独立打包版默认开启）",
     )
     args = parser.parse_args()
 

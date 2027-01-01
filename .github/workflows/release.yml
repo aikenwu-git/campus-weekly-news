@@ -1,0 +1,82 @@
+name: Build & Publish Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.0.0)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows-release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Build standalone Windows EXE (no console, zero Python required)
+        run: |
+          pyinstaller --noconfirm --clean --onefile --noconsole `
+            --name "CampusWeeklyNews" `
+            --add-data "web;web" `
+            web_app.py
+
+      - name: Package Windows EXE ZIP & Portable Source ZIP
+        shell: pwsh
+        run: |
+          $tag = if ($env:GITHUB_REF_TYPE -eq "tag") { $env:GITHUB_REF_NAME } else { "${{ inputs.tag }}" }
+          New-Item -ItemType Directory -Force -Path release_assets | Out-Null
+
+          # 1. Standalone Windows EXE bundle (no Python needed)
+          $exeDir = "release_assets/exe_pkg"
+          New-Item -ItemType Directory -Force -Path $exeDir | Out-Null
+          Copy-Item "dist/CampusWeeklyNews.exe" "$exeDir/CampusWeeklyNews.exe"
+          Copy-Item "README.md" "$exeDir/README.md"
+          Copy-Item "LICENSE" "$exeDir/LICENSE"
+          Compress-Archive -Path "$exeDir/*" -DestinationPath "release_assets/CampusWeeklyNews-$tag-win64-standalone.zip" -Force
+          Copy-Item "dist/CampusWeeklyNews.exe" "release_assets/CampusWeeklyNews-$tag-win64.exe"
+
+          # 2. Lightweight Portable Source ZIP (for users who already have Python)
+          $srcDir = "release_assets/src_pkg"
+          New-Item -ItemType Directory -Force -Path "$srcDir/web" | Out-Null
+          Copy-Item "*.py", "*.bat", "*.vbs", "README.md", "LICENSE" "$srcDir/"
+          Copy-Item "web/index.html" "$srcDir/web/index.html"
+          Compress-Archive -Path "$srcDir/*" -DestinationPath "release_assets/CampusWeeklyNews-$tag-portable-source.zip" -Force
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+          name: "📰 Campus Weekly News ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
+          generate_release_notes: false
+          body: |
+            ## ✨ 下载说明（开箱即用）
+
+            - **🟢 `CampusWeeklyNews-*-win64.exe` / `win64-standalone.zip`（推荐 · 免安装版）**
+              无需安装 Python，下载后**直接双击运行**，自动无黑框打开网页工作台，关闭浏览器标签页约 4 秒后自动退出后台进程。
+            - **🔵 `CampusWeeklyNews-*-portable-source.zip`（轻量源码绿色版）**
+              体积不到 30 KB，适合电脑已安装 Python 3.9+ 或希望自定义修改新闻源的用户；解压后双击 `启动校园新闻工作台.vbs` 即可无黑框启动。
+
+            ## 🌟 核心功能亮点
+            - 🏫 **校园网免梯子直连**：内置央视网官方频道（国内 / 国际 / 社会 / 科技 / 财经）、中新网多频道、新浪科技/环球财经与 IT之家
+            - 🧹 **自动标题修缮**：智能去除 `（国际观察）`、`校馆弦歌｜`、`（社论）` 等媒体栏目装饰，保留句中有效括号
+            - 🎯 **近一周均衡精选**：支持 `20 / 30 / 45 / 60` 快捷条数（默认 `45`）、关键词包含与排除筛选
+            - 📋 **极简两栏界面**：超椭圆圆角风格 + 丝滑过渡动画，首行默认附带可自定义固定文案，一键复制纯标题或导出 TXT
+          files: |
+            release_assets/CampusWeeklyNews-*.exe
+            release_assets/CampusWeeklyNews-*.zip
