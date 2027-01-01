@@ -791,6 +791,12 @@
                   自动修缮标题（去掉首尾括号标签、栏目名与竖线前缀）
                 </label>
               </div>
+              <div class="check-row">
+                <label>
+                  <input type="checkbox" id="autoFetchCheck" checked />
+                  打开页面时自动在线更新过去一周最新新闻（首次打开即自动抓取）
+                </label>
+              </div>
             </div>
 
             <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
@@ -988,6 +994,7 @@
         if (p.sort) document.getElementById("sortSelect").value = p.sort;
         if (typeof p.strict === "boolean") document.getElementById("strictCheck").checked = p.strict;
         if (typeof p.cleanTitle === "boolean") document.getElementById("cleanTitleCheck").checked = p.cleanTitle;
+        if (typeof p.autoFetch === "boolean") document.getElementById("autoFetchCheck").checked = p.autoFetch;
         if (typeof p.prefixLine === "string") document.getElementById("prefixLineInput").value = p.prefixLine;
       } catch (e) {}
     }
@@ -1001,6 +1008,7 @@
           sort: document.getElementById("sortSelect").value,
           strict: document.getElementById("strictCheck").checked,
           cleanTitle: document.getElementById("cleanTitleCheck").checked,
+          autoFetch: document.getElementById("autoFetchCheck").checked,
           prefixLine: document.getElementById("prefixLineInput").value,
         }));
       } catch (e) {}
@@ -1009,7 +1017,8 @@
     async function loadConfig() {
       loadPrefs();
       syncQuickNumPills();
-      if (new URLSearchParams(window.location.search).get("settings") === "1") {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("settings") === "1") {
         openSettings("general");
       }
       try {
@@ -1024,6 +1033,12 @@
         updateStatusSummary();
         if (data.cached_count > 0) {
           await fetchNews(true);
+        }
+        const autoFetchEnabled = document.getElementById("autoFetchCheck").checked;
+        const alreadyAuto = sessionStorage.getItem("newsAutoFetched") === "1";
+        if (params.get("no_autofetch") !== "1" && (data.cached_count === 0 || (autoFetchEnabled && !alreadyAuto))) {
+          sessionStorage.setItem("newsAutoFetched", "1");
+          await fetchNews(false);
         }
       } catch (e) {
         console.error(e);
@@ -1394,7 +1409,7 @@
       `;
     }
 
-    ["limitInput", "daysSelect", "modeSelect", "sortSelect", "strictCheck", "cleanTitleCheck", "prefixLineInput"].forEach(id => {
+    ["limitInput", "daysSelect", "modeSelect", "sortSelect", "strictCheck", "cleanTitleCheck", "autoFetchCheck", "prefixLineInput"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("change", savePrefs);
     });
