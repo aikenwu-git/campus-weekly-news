@@ -24,10 +24,19 @@ from processor import deduplicate_and_rank, select_items
 from reporter import build_ticker_text, generate_markdown_report
 from storage import load_from_sqlite, save_to_json, save_to_sqlite
 
+def _resolve_data_dir() -> Path:
+    """Store runtime cache, SQLite DB, and user settings inside Documents/CampusWeeklyNews."""
+    docs = Path.home() / "Documents"
+    root = (docs / "CampusWeeklyNews") if docs.exists() else (Path.home() / ".CampusWeeklyNews")
+    root.mkdir(parents=True, exist_ok=True)
+    return root
+
+
 IS_FROZEN = bool(getattr(sys, "frozen", False))
-BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
+APP_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
 WEB_DIR = RESOURCE_DIR / "web"
+BASE_DIR = _resolve_data_dir()
 OUTPUT_DIR = BASE_DIR / "output"
 DB_PATH = OUTPUT_DIR / "news.db"
 
@@ -94,6 +103,20 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.end_headers()
+            self.wfile.write(content)
+            return
+
+        if path in ("/favicon.png", "/favicon.ico"):
+            icon_file = WEB_DIR / "favicon.png"
+            if not icon_file.is_file():
+                self.send_error(HTTPStatus.NOT_FOUND, "favicon not found")
+                return
+            content = icon_file.read_bytes()
+            self.send_response(HTTPStatus.OK)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Cache-Control", "public, max-age=86400")
             self.end_headers()
             self.wfile.write(content)
             return

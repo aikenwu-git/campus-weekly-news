@@ -1,6 +1,8 @@
 <div align="center">
 
-# 📰 Campus Weekly News
+<img src="docs/app-icon.png" alt="Campus Weekly News Icon" width="88" height="88" />
+
+# Campus Weekly News
 
 ### ✨ 过去一周国内外权威新闻采集与筛选工作台 ✨
 
@@ -58,7 +60,7 @@
 | 🟢 **Windows 免安装单文件版** (`CampusWeeklyNews-*-win64.exe`) | **绝大多数同学 / 校园机房电脑** | **无需安装 Python**，双击直接无黑框打开网页，关掉网页自动退出 |
 | 🔵 **轻量源码绿色版** (`CampusWeeklyNews-*-portable-source.zip`) | 已装 Python 或想自己改源的用户 | 零 `pip` 依赖、内嵌思源黑体离线字体，解压后双击 `启动校园新闻工作台.vbs` 无黑框启动 |
 
-> 💡 **贴心设计**：无论哪种方式启动，正常按 `F5` 刷新页面都不会掉线；关闭浏览器标签页约 **4 秒** 后，后台服务会自动干净退出，不残留后台进程。
+> 💡 **贴心设计**：无论哪种方式启动，正常按 `F5` 刷新页面都不会掉线；关闭浏览器标签页约 **4 秒** 后，后台服务会自动干净退出；所有缓存与设置统一保存在系统 `文档\CampusWeeklyNews` 目录中，绝不在 `.exe` 旁边生成杂乱文件。
 
 ---
 
@@ -115,12 +117,17 @@ python main.py --from-db --keyword "科技"
 campus-weekly-news/
 ├── .github/workflows/
 │   └── release.yml             # 🏷️ 推送 v* 标签自动打包 Windows EXE 与源码包并发布 Release
+├── assets/
+│   ├── app.ico                  # 🎨 多尺寸 Windows EXE 应用图标（16–256px）
+│   └── app.svg                  # 📐 矢量图标源文件
 ├── docs/
-│   ├── preview-main-1080p.png     # 🖼️ 主工作台界面 1080p 预览图
+│   ├── app-icon.png             # 🎨 项目展示图标
+│   ├── preview-main-1080p.png   # 🖼️ 主工作台界面 1080p 预览图
 │   └── preview-settings-1080p.png # 🖼️ 设置弹窗界面 1080p 预览图
 ├── web/
-│   ├── index.html                 # 🎨 极简两栏超椭圆风格可视化前端
-│   └── fonts/                     # 🔤 内嵌开源离线字体（思源黑体 Regular）
+│   ├── index.html               # 🎨 极简两栏超椭圆风格可视化前端
+│   ├── favicon.png              # 🔖 网页标签页图标
+│   └── fonts/                   # 🔤 内嵌开源离线字体（思源黑体 Regular）
 ├── web_app.py                  # 🌐 本地多线程 HTTP 服务（含心跳自动退出与打包适配）
 ├── main.py                     # ⌨️ 命令行入口
 ├── config.py                   # 📡 国内外权威数据源配置
