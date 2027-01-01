@@ -171,9 +171,15 @@ jobs:
           if not bullets:
               bullets = ["- 常规优化与稳定性提升"]
 
-          changelog = f"## 🆕 本次更新内容（{tag}）\n" + "\n".join(bullets)
+          changelog = f"## 🚀 本次更新内容（{tag}）\n" + "\n".join(bullets)
           template = textwrap.dedent("""
-          ## ✨ 下载说明（Windows / Linux / 跨平台源码版）
+          ## 🌟 核心功能亮点
+          - 🏫 **校园网免代理直连**：内置央视网官方频道、中新网多频道、新浪科技/环球财经与 IT之家
+          - 🌐 **支持代理扩展多元外媒**：设置中可填 HTTP 代理并切换「全源模式」，自由扩展 BBC / Guardian / NYTimes / NPR / Al Jazeera / Google News 等外媒
+          - 🧹 **自动标题修缮 + 真新闻过滤**：智能去除栏目装饰与首尾括号标签，拒绝空洞八卦水贴
+          - 📋 **极简两栏界面**：超椭圆圆角风格 + 网页顶端流光加载条，一键复制纯标题或导出 TXT
+
+          ## 📦 下载说明（Windows / Linux / 跨平台源码版）
 
           | 平台 | 文件名 | 说明 |
           | :--- | :--- | :--- |
@@ -183,14 +189,8 @@ jobs:
           | 📦 **全平台源码绿色版** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖、内嵌离线思源黑体，支持 Windows / macOS（双击 `.command`）/ Linux |
 
           > 💡 **纯净运行**：所有运行缓存与配置统一存放在系统 **`文档/CampusWeeklyNews`** 目录，不会在程序旁边生成杂乱文件；每次打开自动在线拉取过去一周最新权威新闻。
-
-          ## 🌟 核心功能亮点
-          - 🏫 **校园网免代理直连**：内置央视网官方频道、中新网多频道、新浪科技/环球财经与 IT之家
-          - 🌐 **支持代理扩展多元外媒**：设置中可填 HTTP 代理并切换「全源模式」，自由扩展 BBC / Guardian / NYTimes / NPR / Al Jazeera / Google News 等外媒
-          - 🧹 **自动标题修缮 + 真新闻过滤**：智能去除栏目装饰与首尾括号标签，拒绝空洞八卦水贴
-          - 📋 **极简两栏界面**：超椭圆圆角风格 + 网页顶端流光加载条，一键复制纯标题或导出 TXT
           """).strip()
-          Path("release_body.md").write_text(f"{changelog}\n\n{template}\n", encoding="utf-8")
+          Path("release_body.md").write_text(f"{template}\n\n{changelog}\n", encoding="utf-8")
           PY
 
       - name: Create GitHub Release
