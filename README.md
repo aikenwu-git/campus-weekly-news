@@ -59,9 +59,8 @@
 | :--- | :--- | :--- |
 | 🪟 **Windows 单文件版** | `CampusWeeklyNews-*-win64.exe` | **推荐**：无需安装 Python，直接双击无黑框打开网页，关掉网页自动退出 |
 | 🪟 **Windows 压缩包版** | `CampusWeeklyNews-*-win64.zip` | 含 EXE 与说明文档，方便归档与传输 |
-| 🍎 **macOS 版 (Apple Silicon)** | `CampusWeeklyNews-*-macos-arm64.zip` | 解压得到原生 `CampusWeeklyNews.app`，双击即用 |
 | 🐧 **Linux 版 (x86_64)** | `CampusWeeklyNews-*-linux-x86_64.tar.gz` / `.zip` | 独立二进制可执行文件，解压运行 `./CampusWeeklyNews` |
-| 📦 **全平台源码绿色版** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖、内嵌思源黑体离线字体，适合 Python 3.9+ 二次定制 |
+| 📦 **全平台源码绿色版** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖、内嵌离线思源黑体，支持 Windows / macOS（含 `.command` 启动器）/ Linux |
 
 > 💡 **贴心设计**：无论哪种方式启动，正常按 `F5` 刷新页面都不会掉线；关闭浏览器标签页约 **4 秒** 后，后台服务会自动干净退出；所有缓存与设置统一保存在系统 `文档\CampusWeeklyNews` 目录中，绝不在 `.exe` 旁边生成杂乱文件。
 

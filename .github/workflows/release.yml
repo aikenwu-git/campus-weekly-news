@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag (e.g. v1.1.0)"
+        description: "Release tag (e.g. v1.1.2)"
         required: true
-        default: "v1.1.0"
+        default: "v1.1.2"
 
 permissions:
   contents: write
@@ -54,10 +54,10 @@ jobs:
           Copy-Item "README.md", "LICENSE" "$exeDir/"
           Compress-Archive -Path "$exeDir/*" -DestinationPath "release_assets/CampusWeeklyNews-$tag-win64.zip" -Force
 
-          # 3. Cross-Platform Portable Source ZIP
+          # 3. Cross-Platform Portable Source ZIP (Windows / macOS / Linux)
           $srcDir = "release_assets/src_pkg"
           New-Item -ItemType Directory -Force -Path "$srcDir/web/fonts", "$srcDir/assets" | Out-Null
-          Copy-Item "*.py", "*.bat", "*.vbs", "README.md", "LICENSE" "$srcDir/"
+          Copy-Item "*.py", "*.bat", "*.vbs", "*.command", "README.md", "LICENSE" "$srcDir/"
           Copy-Item "web/index.html" "$srcDir/web/index.html"
           if (Test-Path "web/favicon.png") { Copy-Item "web/favicon.png" "$srcDir/web/favicon.png" }
           if (Test-Path "web/fonts") { Copy-Item "web/fonts/*" "$srcDir/web/fonts/" }
@@ -71,54 +71,6 @@ jobs:
           path: |
             release_assets/CampusWeeklyNews-*.exe
             release_assets/CampusWeeklyNews-*.zip
-
-  build-macos:
-    runs-on: macos-15
-    timeout-minutes: 25
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v7
-        with:
-          python-version: "3.12"
-
-      - name: Install PyInstaller
-        run: python -m pip install --upgrade pip pyinstaller
-
-      - name: Generate native macOS .icns icon
-        run: |
-          mkdir -p app.iconset
-          sips -z 16 16     docs/app-icon.png --out app.iconset/icon_16x16.png
-          sips -z 32 32     docs/app-icon.png --out app.iconset/icon_16x16@2x.png
-          sips -z 32 32     docs/app-icon.png --out app.iconset/icon_32x32.png
-          sips -z 64 64     docs/app-icon.png --out app.iconset/icon_32x32@2x.png
-          sips -z 128 128   docs/app-icon.png --out app.iconset/icon_128x128.png
-          sips -z 256 256   docs/app-icon.png --out app.iconset/icon_128x128@2x.png
-          sips -z 256 256   docs/app-icon.png --out app.iconset/icon_256x256.png
-          iconutil -c icns app.iconset -o assets/app.icns
-
-      - name: Build macOS App Bundle (.app)
-        run: |
-          pyinstaller --noconfirm --clean --onedir --windowed \
-            --name "CampusWeeklyNews" \
-            --icon "assets/app.icns" \
-            --add-data "web:web" \
-            web_app.py
-
-      - name: Package macOS ZIP (preserving bundle symlinks)
-        run: |
-          TAG="${GITHUB_REF_NAME}"
-          if [ "${GITHUB_REF_TYPE}" != "tag" ]; then TAG="${{ inputs.tag }}"; fi
-          mkdir -p release_assets
-          ditto -c -k --sequesterRsrc --keepParent "dist/CampusWeeklyNews.app" "release_assets/CampusWeeklyNews-${TAG}-macos-arm64.zip"
-
-      - name: Upload macOS Artifacts
-        uses: actions/upload-artifact@v7
-        with:
-          name: assets-macos
-          path: release_assets/CampusWeeklyNews-*.zip
 
   build-linux:
     runs-on: ubuntu-latest
@@ -161,8 +113,7 @@ jobs:
             release_assets/CampusWeeklyNews-*.zip
 
   publish-release:
-    needs: [build-windows, build-macos, build-linux]
-    if: always() && needs.build-windows.result == 'success' && needs.build-linux.result == 'success'
+    needs: [build-windows, build-linux]
     runs-on: ubuntu-latest
     steps:
       - name: Download all platform artifacts
@@ -181,15 +132,14 @@ jobs:
           name: "Campus Weekly News ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}"
           generate_release_notes: false
           body: |
-            ## ✨ 全平台下载说明（Windows / macOS / Linux）
+            ## ✨ 下载说明（Windows / Linux / 跨平台源码版）
 
             | 平台 | 文件名 | 说明 |
             | :--- | :--- | :--- |
-            | 🪟 **Windows 单文件版** | `CampusWeeklyNews-*-win64.exe` | 无需安装 Python，直接双击无黑框运行（推荐） |
-            | 🪟 **Windows 压缩包版** | `CampusWeeklyNews-*-win64.zip` | 含 EXE 与说明文档，适合归档或网盘转发 |
-            | 🍎 **macOS 版 (Apple Silicon)** | `CampusWeeklyNews-*-macos-arm64.zip` | 解压得到 `CampusWeeklyNews.app`，双击打开即可使用 |
+            | 🪟 **Windows 单文件版** | `CampusWeeklyNews-*-win64.exe` | **推荐**：无需安装 Python，直接双击无黑框运行 |
+            | 🪟 **Windows 压缩包版** | `CampusWeeklyNews-*-win64.zip` | 含 EXE 与说明文档，适合归档或转发 |
             | 🐧 **Linux 版 (x86_64)** | `CampusWeeklyNews-*-linux-x86_64.tar.gz` / `.zip` | 独立二进制可执行文件，解压运行 `./CampusWeeklyNews` |
-            | 📦 **全平台源码绿色版** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖，内嵌离线思源黑体，适合 Python 3.9+ 二次定制 |
+            | 📦 **全平台源码绿色版** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖、内嵌离线思源黑体，支持 Windows / macOS（双击 `.command`）/ Linux |
 
             > 💡 **纯净运行**：所有运行缓存与配置统一存放在系统 **`文档/CampusWeeklyNews`** 目录，不会在程序旁边生成杂乱文件；每次打开自动在线拉取过去一周最新权威新闻。
 
