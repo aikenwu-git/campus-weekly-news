@@ -339,26 +339,31 @@
       flex-wrap: wrap;
     }
 
-    /* Subtle top shimmer progress bar when fetching */
+    /* Top-of-viewport shimmer loading bar when fetching */
     .progress-rail {
-      position: relative;
-      height: 2px;
-      width: 100%;
-      background: transparent;
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: rgba(37, 99, 235, 0.08);
       overflow: hidden;
-      flex-shrink: 0;
+      z-index: 250;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.25s var(--ease-out);
+    }
+    .progress-rail.active {
+      opacity: 1;
     }
     .progress-bar {
       position: absolute;
       inset: 0;
       width: 38%;
       background: linear-gradient(90deg, transparent, var(--primary), #60a5fa, transparent);
-      opacity: 0;
-      transform: translateX(-100%);
-      transition: opacity 0.25s var(--ease-out);
+      transform: translateX(-120%);
     }
     .progress-rail.active .progress-bar {
-      opacity: 1;
       animation: progressGlide 1.15s var(--ease-io) infinite;
     }
     @keyframes progressGlide {
@@ -651,6 +656,9 @@
   </style>
 </head>
 <body>
+  <div class="progress-rail" id="progressRail" aria-hidden="true">
+    <div class="progress-bar"></div>
+  </div>
   <div class="layout">
     <!-- Left: Control Panel -->
     <aside class="panel sq-xl sidebar">
@@ -714,15 +722,11 @@
         </div>
       </div>
 
-      <div class="progress-rail" id="progressRail">
-        <div class="progress-bar"></div>
-      </div>
-
       <div class="output-body">
         <textarea
           id="outputText"
           class="output-textarea"
-          placeholder="点击左侧「获取过去一周新闻」，这里会直接输出筛选并修缮后的纯新闻标题，可直接编辑或一键复制。"
+          placeholder="打开后会自动检测并获取过去一周最新新闻，也可随时点击左侧「获取过去一周新闻」手动刷新。"
         ></textarea>
       </div>
     </main>
@@ -1031,14 +1035,19 @@
         renderCustomSources();
         renderStatusTable();
         updateStatusSummary();
-        if (data.cached_count > 0) {
-          await fetchNews(true);
-        }
+        // Start with a clean empty output area on open; populate fresh news only after online check completes
         const autoFetchEnabled = document.getElementById("autoFetchCheck").checked;
-        const alreadyAuto = sessionStorage.getItem("newsAutoFetched") === "1";
-        if (params.get("no_autofetch") !== "1" && (data.cached_count === 0 || (autoFetchEnabled && !alreadyAuto))) {
-          sessionStorage.setItem("newsAutoFetched", "1");
-          await fetchNews(false);
+        if (params.get("no_autofetch") !== "1" && autoFetchEnabled) {
+          const ta = document.getElementById("outputText");
+          const prevPh = ta.placeholder;
+          ta.value = "";
+          document.getElementById("countTag").textContent = "0 条";
+          ta.placeholder = "正在自动检测并获取过去一周最新新闻，请稍候…";
+          try {
+            await fetchNews(false);
+          } finally {
+            ta.placeholder = prevPh;
+          }
         }
       } catch (e) {
         console.error(e);
