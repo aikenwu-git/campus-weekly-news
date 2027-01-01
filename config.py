@@ -46,7 +46,7 @@ USER_AGENT = (
     "Chrome/124.0.0.0 Safari/537.36"
 )
 
-# 央视网官方频道（免梯子直连、权威硬新闻、支持分页覆盖过去7天）
+# 央视网官方频道（免代理直连、权威硬新闻、支持分页覆盖过去7天）
 CCTV_SOURCES: List[CCTVSource] = [
     CCTVSource("央视网·国内要闻", "china", pages=3, region="domestic", category="domestic", weight=1.45),
     CCTVSource("央视网·国际要闻", "world", pages=2, region="international", category="international", weight=1.45),
@@ -55,7 +55,7 @@ CCTV_SOURCES: List[CCTVSource] = [
     CCTVSource("央视网·财经资讯", "economy_zixun", pages=1, region="domestic", category="tech_finance", weight=1.30),
 ]
 
-# 新浪正规新闻频道（免梯子直连，补充近7天科技与环球财经）
+# 新浪正规新闻频道（免代理直连，补充近7天科技与环球财经）
 SINA_SOURCES: List[SinaSource] = [
     SinaSource("新浪科技·正规资讯", lid=2515, pages=2, region="domestic", category="tech_finance", weight=1.05),
     SinaSource("新浪财经·环球市场", lid=2516, pages=2, region="international", category="tech_finance", weight=1.10),
@@ -70,7 +70,7 @@ def build_rss_sources(days: int = DEFAULT_DAYS, mode: str = "campus") -> List[RS
     """
     window = f"{max(1, days)}d"
     sources: List[RSSSource] = [
-        # --- 免梯子直连权威中文媒体（国内 + 国际 + 财经 + 社会 + 科教文化） ---
+        # --- 免代理直连权威中文媒体（国内 + 国际 + 财经 + 社会 + 科教文化） ---
         RSSSource(
             name="中新网·国内要闻",
             url="https://www.chinanews.com.cn/rss/china.xml",

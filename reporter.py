@@ -124,7 +124,7 @@ def generate_markdown_report(
         lines.append("| --- | --- | :---: | --- | ---: | ---: | ---: |")
         for s in statuses:
             region_cn = "国内" if s.region == "domestic" else "国际"
-            direct_cn = "免梯子" if s.campus_direct else "需海外网"
+            direct_cn = "免代理" if s.campus_direct else "配合代理"
             st_str = "✅ 正常" if s.ok else f"❌ 失败 ({_escape_md(s.error[:35])})"
             lines.append(
                 f"| {region_cn} | {s.name} | {direct_cn} | {st_str} | {s.fetched_count} | {s.kept_count} | {s.elapsed_ms} ms |"

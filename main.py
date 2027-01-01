@@ -18,7 +18,7 @@ BASE_DIR = Path(__file__).resolve().parent
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="校园新闻过去一周国内外权威资讯抓取工具（默认免梯子校园网直连模式）。"
+        description="校园新闻过去一周国内外权威资讯抓取工具（默认免代理校园网直连模式）。"
     )
     parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help="回溯天数，默认 7 天")
     parser.add_argument(
@@ -31,7 +31,7 @@ def parse_args() -> argparse.Namespace:
         "--mode",
         choices=["campus", "global"],
         default="campus",
-        help="网络模式：campus（免梯子校园网直连，默认）/ global（含境外媒体）",
+        help="网络模式：campus（免代理校园网直连，默认）/ global（含多元外国媒体，可配合代理）",
     )
     parser.add_argument(
         "--region",

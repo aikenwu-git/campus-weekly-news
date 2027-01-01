@@ -686,7 +686,7 @@
       </div>
 
       <div class="sidebar-status" id="statusBox">
-        当前模式：校园网免梯子直连<br />
+        当前模式：校园网免代理直连<br />
         点击上方按钮即可获取过去一周新闻标题
       </div>
     </aside>
@@ -744,8 +744,8 @@
               <div class="field">
                 <label for="modeSelect">网络模式</label>
                 <select id="modeSelect" onchange="updateStatusSummary()">
-                  <option value="campus" selected>校园网直连（免梯子）</option>
-                  <option value="global">全源模式（含境外原媒）</option>
+                  <option value="campus" selected>校园网直连（免代理）</option>
+                  <option value="global">全源模式（配合代理·多元外国媒体）</option>
                 </select>
               </div>
               <div class="field">
@@ -953,8 +953,8 @@
 
     function updateStatusSummary() {
       const modeText = document.getElementById("modeSelect").value === "campus"
-        ? "校园网免梯子直连"
-        : "全源模式（含海外原媒）";
+        ? "校园网免代理直连"
+        : "全源模式（配合代理·多元外国媒体）";
       const box = document.getElementById("statusBox");
       if (!lastMeta) {
         box.innerHTML = `当前模式：${modeText}<br/>点击上方按钮即可获取过去一周新闻标题`;
@@ -1373,7 +1373,7 @@
             ${lastStatuses.map(s => `
               <tr>
                 <td>${escapeHtml(s.name)}</td>
-                <td>${s.campus_direct ? "免梯子" : "海外"}</td>
+                <td>${s.campus_direct ? "免代理" : "配合代理"}</td>
                 <td class="${s.ok ? "status-ok" : "status-fail"}">${s.ok ? "正常" : "失败"}</td>
                 <td>${s.kept_count}/${s.fetched_count}</td>
                 <td>${s.elapsed_ms} ms</td>
