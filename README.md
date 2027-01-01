@@ -9,7 +9,7 @@
 
 <p>
   <a href="https://github.com/aikenwu-git/campus-weekly-news/releases/latest">
-    <img src="https://img.shields.io/github/v/release/aikenwu-git/campus-weekly-news?style=flat-square&logo=github&color=2563eb&label=最新版本" alt="Latest Release" />
+    <img src="https://img.shields.io/github/v/release/aikenwu-git/campus-weekly-news?style=flat-square&logo=github&color=2563eb&label=%E6%9C%80%E6%96%B0%E7%89%88%E6%9C%AC" alt="Latest Release" />
   </a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+" />
   <img src="https://img.shields.io/badge/依赖-零第三方库-10b981?style=flat-square" alt="Zero Dependencies" />
