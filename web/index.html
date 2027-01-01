@@ -1,0 +1,1402 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>一周新闻采集工具</title>
+  <style>
+    :root {
+      --bg: #eff2f7;
+      --surface: #ffffff;
+      --surface-soft: #f6f8fb;
+      --border: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+      --text: #0f172a;
+      --text-secondary: #334155;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: rgba(37, 99, 235, 0.09);
+      --shadow-panel: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 30px -12px rgba(15, 23, 42, 0.08);
+      --shadow-modal: 0 24px 64px -12px rgba(15, 23, 42, 0.24), 0 4px 16px -4px rgba(15, 23, 42, 0.08);
+      --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+      --ease-io: cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    * { box-sizing: border-box; }
+
+    /* Superellipse / Squircle corners */
+    .sq-xl {
+      border-radius: 26px;
+      corner-shape: squircle;
+    }
+    .sq-lg {
+      border-radius: 20px;
+      corner-shape: squircle;
+    }
+    .sq-md {
+      border-radius: 14px;
+      corner-shape: squircle;
+    }
+    .sq-sm {
+      border-radius: 11px;
+      corner-shape: squircle;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(900px 520px at 12% -10%, rgba(37, 99, 235, 0.07), transparent 60%),
+        radial-gradient(800px 480px at 92% 108%, rgba(99, 102, 241, 0.06), transparent 60%),
+        var(--bg);
+      color: var(--text);
+      -webkit-font-smoothing: antialiased;
+      font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    }
+
+    /* Two-column workspace */
+    .layout {
+      display: grid;
+      grid-template-columns: 344px 1fr;
+      gap: 18px;
+      height: 100vh;
+      max-width: 1420px;
+      margin: 0 auto;
+      padding: 18px;
+      animation: pageEnter 0.42s var(--ease-out) both;
+    }
+    @keyframes pageEnter {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-panel);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    /* Left control sidebar */
+    .sidebar {
+      padding: 22px 20px 18px;
+      overflow-y: auto;
+      gap: 16px;
+    }
+    .sidebar-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-head h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .field label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      letter-spacing: 0.1px;
+    }
+    .field input[type="text"],
+    .field input[type="number"],
+    .field select,
+    .field textarea {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: 13px;
+      corner-shape: squircle;
+      font-size: 13.5px;
+      font-family: inherit;
+      color: var(--text);
+      background: var(--surface-soft);
+      font-variant-numeric: tabular-nums;
+      transition: background-color 0.22s var(--ease-out), border-color 0.22s var(--ease-out), box-shadow 0.22s var(--ease-out);
+    }
+    .field input:hover,
+    .field select:hover,
+    .field textarea:hover {
+      background: #ffffff;
+      border-color: rgba(15, 23, 42, 0.22);
+    }
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: rgba(37, 99, 235, 0.65);
+      box-shadow: 0 0 0 3.5px rgba(37, 99, 235, 0.12);
+    }
+
+    /* Sliding squircle selector for quick numbers (20 / 30 / 45 / 60) */
+    .quick-nums {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      background: #eef1f6;
+      padding: 3px;
+      border-radius: 13px;
+      corner-shape: squircle;
+      margin-top: 2px;
+      user-select: none;
+    }
+    .quick-slider {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      height: calc(100% - 6px);
+      width: calc((100% - 6px) / 4);
+      background: #ffffff;
+      border-radius: 10px;
+      corner-shape: squircle;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.34s var(--ease-out), opacity 0.22s var(--ease-out);
+      pointer-events: none;
+    }
+    .pill {
+      position: relative;
+      z-index: 1;
+      padding: 6px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      transition: color 0.22s var(--ease-out);
+    }
+    .pill:hover { color: var(--text); }
+    .pill.active { color: var(--primary); }
+
+    /* Refined Buttons */
+    .btn {
+      border: 1px solid var(--border-strong);
+      background: #ffffff;
+      color: var(--text);
+      padding: 9px 15px;
+      border-radius: 13px;
+      corner-shape: squircle;
+      font-size: 13.5px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out), box-shadow 0.22s var(--ease-out), transform 0.14s var(--ease-out), opacity 0.2s;
+    }
+    .btn:hover:not(:disabled) {
+      background: #f8fafc;
+      border-color: rgba(15, 23, 42, 0.22);
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+    }
+    .btn:active:not(:disabled) {
+      transform: scale(0.982);
+    }
+    .btn:disabled { opacity: 0.65; cursor: wait; }
+
+    .btn-primary {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      border-color: rgba(29, 78, 216, 0.6);
+      color: #ffffff;
+      box-shadow: 0 1px 2px rgba(37, 99, 235, 0.2), 0 4px 12px -2px rgba(37, 99, 235, 0.28);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+      border-color: rgba(29, 78, 216, 0.8);
+      box-shadow: 0 2px 4px rgba(37, 99, 235, 0.22), 0 8px 18px -4px rgba(37, 99, 235, 0.36);
+    }
+    .btn-subtle {
+      background: var(--surface-soft);
+      border-color: transparent;
+      color: var(--text-secondary);
+    }
+    .btn-subtle:hover:not(:disabled) {
+      background: #ebeff5;
+      border-color: transparent;
+      color: var(--text);
+      box-shadow: none;
+    }
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border-radius: 11px;
+      corner-shape: squircle;
+    }
+    .btn-danger {
+      color: #dc2626;
+      border-color: rgba(220, 38, 38, 0.18);
+      background: rgba(254, 242, 242, 0.9);
+    }
+    .btn-danger:hover:not(:disabled) {
+      background: #fee2e2;
+      border-color: rgba(220, 38, 38, 0.32);
+    }
+    .btn-block { width: 100%; padding: 10.5px 14px; }
+
+    .spinner {
+      width: 14px;
+      height: 14px;
+      border: 2px solid rgba(255, 255, 255, 0.32);
+      border-top-color: #ffffff;
+      border-radius: 50%;
+      animation: spin 0.72s linear infinite;
+      display: inline-block;
+    }
+    .spinner-dark {
+      border-color: rgba(15, 23, 42, 0.18);
+      border-top-color: var(--text);
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .sidebar-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 2px;
+    }
+
+    .sidebar-status {
+      margin-top: auto;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.7;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Right output area */
+    .output-panel {
+      position: relative;
+      overflow: hidden;
+    }
+    .output-head {
+      padding: 15px 22px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      flex-shrink: 0;
+    }
+    .output-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .count-tag {
+      font-size: 12px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      color: var(--primary);
+      background: var(--primary-soft);
+      padding: 3px 10px;
+      border-radius: 10px;
+      corner-shape: squircle;
+    }
+    .output-tools {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Subtle top shimmer progress bar when fetching */
+    .progress-rail {
+      position: relative;
+      height: 2px;
+      width: 100%;
+      background: transparent;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .progress-bar {
+      position: absolute;
+      inset: 0;
+      width: 38%;
+      background: linear-gradient(90deg, transparent, var(--primary), #60a5fa, transparent);
+      opacity: 0;
+      transform: translateX(-100%);
+      transition: opacity 0.25s var(--ease-out);
+    }
+    .progress-rail.active .progress-bar {
+      opacity: 1;
+      animation: progressGlide 1.15s var(--ease-io) infinite;
+    }
+    @keyframes progressGlide {
+      0% { transform: translateX(-120%); }
+      100% { transform: translateX(320%); }
+    }
+
+    .output-body {
+      position: relative;
+      flex: 1;
+      display: flex;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .output-textarea {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      border: none;
+      resize: none;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      padding: 20px 26px 28px;
+      font-family: inherit;
+      font-size: 15px;
+      line-height: 2.0;
+      color: var(--text);
+      background: #ffffff;
+      transition: opacity 0.22s var(--ease-out);
+    }
+    .output-textarea.updating {
+      opacity: 0.58;
+    }
+    .output-textarea:focus { outline: none; }
+    .output-textarea::placeholder { color: #94a3b8; }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 8px; height: 8px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(15, 23, 42, 0.16); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(15, 23, 42, 0.28); }
+
+    /* Settings Modal: strictly non-interactive & hidden when closed (fixes wheel/click bleed!) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.34);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.28s var(--ease-out), visibility 0.28s var(--ease-out);
+    }
+    .modal-backdrop:not(.open),
+    .modal-backdrop:not(.open) * {
+      pointer-events: none !important;
+      visibility: hidden !important;
+    }
+    .modal-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .modal {
+      background: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.85);
+      width: 100%;
+      max-width: 680px;
+      height: min(580px, 84vh);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: var(--shadow-modal);
+      transform: translateY(10px) scale(0.975);
+      opacity: 0;
+      transition: transform 0.32s var(--ease-out), opacity 0.26s var(--ease-out);
+    }
+    .modal-backdrop.open .modal {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+    .modal-top {
+      padding: 20px 24px 0;
+      flex-shrink: 0;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    .modal-head h2 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    /* Smooth Pill Tabs inside Settings */
+    .tabs {
+      position: relative;
+      display: inline-flex;
+      gap: 2px;
+      background: #eef1f6;
+      padding: 4px;
+      border-radius: 14px;
+      corner-shape: squircle;
+      margin-bottom: 14px;
+      max-width: 100%;
+      overflow-x: auto;
+    }
+    .tab-slider {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      background: #ffffff;
+      border-radius: 11px;
+      corner-shape: squircle;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+      transition: transform 0.34s var(--ease-out), width 0.34s var(--ease-out);
+      pointer-events: none;
+    }
+    .tab-slider.no-anim {
+      transition: none !important;
+    }
+    .tab-btn {
+      position: relative;
+      z-index: 1;
+      padding: 7px 14px;
+      border: none;
+      background: transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color 0.22s var(--ease-out);
+    }
+    .tab-btn:hover { color: var(--text); }
+    .tab-btn.active { color: var(--text); }
+
+    /* Zero-jump cross-fading & directional sliding tab stage */
+    .tab-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      border-top: 1px solid var(--border);
+    }
+    .tab-pane {
+      position: absolute;
+      inset: 0;
+      padding: 20px 24px 24px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateX(18px);
+      transition: opacity 0.26s var(--ease-out), transform 0.34s var(--ease-out), visibility 0.26s;
+    }
+    .tab-pane.to-left {
+      transform: translateX(-18px);
+    }
+    .tab-pane.to-right {
+      transform: translateX(18px);
+    }
+    .modal-backdrop.open .tab-pane.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateX(0);
+    }
+
+    .setting-group {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+    .setting-card {
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      padding: 13px 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .check-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 16px;
+      font-size: 13px;
+    }
+    .check-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      font-weight: 500;
+      color: var(--text-secondary);
+    }
+    .check-row input[type="checkbox"] {
+      accent-color: var(--primary);
+      width: 15px;
+      height: 15px;
+      cursor: pointer;
+    }
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      margin-bottom: 9px;
+      font-size: 12.5px;
+      transition: background-color 0.2s var(--ease-out), border-color 0.2s var(--ease-out);
+    }
+    .source-row:hover {
+      background: #ffffff;
+      border-color: var(--border-strong);
+    }
+    .status-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-variant-numeric: tabular-nums;
+    }
+    .status-table th, .status-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+    }
+    .status-table th {
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .status-ok { color: #15803d; font-weight: 600; }
+    .status-fail { color: #dc2626; font-weight: 600; }
+    .hint {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.65;
+      margin: 0;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(12px);
+      color: #ffffff;
+      padding: 10px 18px;
+      border-radius: 14px;
+      corner-shape: squircle;
+      font-size: 13px;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.22);
+      z-index: 200;
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      transition: opacity 0.24s var(--ease-out), transform 0.28s var(--ease-out);
+      pointer-events: none;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    @media (max-width: 820px) {
+      html, body { overflow: auto; }
+      .layout {
+        grid-template-columns: 1fr;
+        height: auto;
+      }
+      .output-textarea { min-height: 460px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <!-- Left: Control Panel -->
+    <aside class="panel sq-xl sidebar">
+      <div class="sidebar-head">
+        <h1>一周新闻采集</h1>
+        <button class="btn btn-subtle btn-sm" onclick="openSettings('general')">⚙️ 设置</button>
+      </div>
+
+      <div class="field">
+        <label for="limitInput">获取数量</label>
+        <input type="number" id="limitInput" value="45" min="1" max="200" oninput="syncQuickNumPills()" />
+        <div class="quick-nums" id="quickNums">
+          <div class="quick-slider" id="quickSlider"></div>
+          <span class="pill" data-num="20" data-idx="0" onclick="setLimit(20)">20 条</span>
+          <span class="pill" data-num="30" data-idx="1" onclick="setLimit(30)">30 条</span>
+          <span class="pill active" data-num="45" data-idx="2" onclick="setLimit(45)">45 条</span>
+          <span class="pill" data-num="60" data-idx="3" onclick="setLimit(60)">60 条</span>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="daysSelect">时间范围</label>
+        <select id="daysSelect">
+          <option value="3">过去 3 天</option>
+          <option value="7" selected>过去 7 天</option>
+          <option value="14">过去 14 天</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label for="keywordInput">包含关键词（可选，空格分隔）</label>
+        <input type="text" id="keywordInput" placeholder="例如：AI 航天 教育 经济" />
+      </div>
+
+      <div class="field">
+        <label for="excludeInput">排除关键词（可选，空格分隔）</label>
+        <input type="text" id="excludeInput" placeholder="例如：足球 股市" />
+      </div>
+
+      <div class="sidebar-actions">
+        <button class="btn btn-primary btn-block" id="fetchBtn" onclick="fetchNews(false)">获取过去一周新闻</button>
+        <button class="btn btn-block" id="cacheBtn" onclick="fetchNews(true)">仅按当前条件筛选</button>
+      </div>
+
+      <div class="sidebar-status" id="statusBox">
+        当前模式：校园网免梯子直连<br />
+        点击上方按钮即可获取过去一周新闻标题
+      </div>
+    </aside>
+
+    <!-- Right: News Titles Output Area -->
+    <main class="panel sq-xl output-panel">
+      <div class="output-head">
+        <div class="output-title">
+          <span>新闻输出区</span>
+          <span class="count-tag" id="countTag">0 条</span>
+        </div>
+        <div class="output-tools">
+          <button class="btn btn-subtle btn-sm" onclick="downloadTxt()">导出 TXT</button>
+          <button class="btn btn-primary btn-sm" onclick="copyOutput()">一键复制</button>
+        </div>
+      </div>
+
+      <div class="progress-rail" id="progressRail">
+        <div class="progress-bar"></div>
+      </div>
+
+      <div class="output-body">
+        <textarea
+          id="outputText"
+          class="output-textarea"
+          placeholder="点击左侧「获取过去一周新闻」，这里会直接输出筛选并修缮后的纯新闻标题，可直接编辑或一键复制。"
+        ></textarea>
+      </div>
+    </main>
+  </div>
+
+  <!-- Settings Modal (inert when closed so it NEVER intercepts clicks or wheel!) -->
+  <div class="modal-backdrop" id="settingsBackdrop" inert onclick="if(event.target===this) closeSettings()">
+    <div class="modal sq-xl">
+      <div class="modal-top">
+        <div class="modal-head">
+          <h2>设置</h2>
+          <button class="btn btn-subtle btn-sm" onclick="closeSettings()">关闭</button>
+        </div>
+
+        <div class="tabs" id="settingsTabs">
+          <div class="tab-slider no-anim" id="tabSlider"></div>
+          <button class="tab-btn active" data-tab="general" data-idx="0" onclick="switchTab('general')">筛选与网络</button>
+          <button class="tab-btn" data-tab="import" data-idx="1" onclick="switchTab('import')">导入共享链接</button>
+          <button class="tab-btn" data-tab="sources" data-idx="2" onclick="switchTab('sources')">自定义源管理</button>
+          <button class="tab-btn" data-tab="status" data-idx="3" onclick="switchTab('status')">数据源状态</button>
+        </div>
+      </div>
+
+      <div class="tab-stage" id="tabStage">
+        <!-- Tab 1: General Settings -->
+        <div class="tab-pane active" id="tab-general" data-idx="0">
+          <div class="setting-group">
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+              <div class="field">
+                <label for="modeSelect">网络模式</label>
+                <select id="modeSelect" onchange="updateStatusSummary()">
+                  <option value="campus" selected>校园网直连（免梯子）</option>
+                  <option value="global">全源模式（含境外原媒）</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="sortSelect">排序方式</label>
+                <select id="sortSelect">
+                  <option value="balanced" selected>过去一周均衡精选</option>
+                  <option value="latest">按发布时间最新</option>
+                  <option value="score">按权威重要度优先</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="setting-card sq-md">
+              <div class="field">
+                <label>新闻板块范围</label>
+                <div class="check-row" id="catChecks">
+                  <label><input type="checkbox" value="domestic" checked /> 国内要闻</label>
+                  <label><input type="checkbox" value="international" checked /> 国际要闻</label>
+                  <label><input type="checkbox" value="tech_finance" checked /> 科技财经</label>
+                  <label><input type="checkbox" value="society_edu" checked /> 社会科教</label>
+                  <label><input type="checkbox" value="custom" checked /> 共享导入</label>
+                </div>
+              </div>
+              <div class="check-row">
+                <label>
+                  <input type="checkbox" id="strictCheck" checked />
+                  开启严格真新闻过滤（自动剔除八卦、水贴与过短标题）
+                </label>
+              </div>
+              <div class="check-row">
+                <label>
+                  <input type="checkbox" id="cleanTitleCheck" checked onchange="renderOutput(true, true)" />
+                  自动修缮标题（去掉首尾括号标签、栏目名与竖线前缀）
+                </label>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+              <div class="field">
+                <label for="prefixLineInput">输出首行固定内容（留空不添加）</label>
+                <input type="text" id="prefixLineInput" value="gztv.com/news" oninput="renderOutput(false, true)" />
+              </div>
+              <div class="field">
+                <label for="proxyInput">可选 HTTP 代理（直连请留空）</label>
+                <div style="display:flex; gap:6px;">
+                  <input type="text" id="proxyInput" placeholder="http://127.0.0.1:7890" />
+                  <button class="btn btn-sm" onclick="saveProxy()">保存</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="display:flex; gap:8px; flex-wrap:wrap; padding-top:4px;">
+              <button class="btn btn-subtle btn-sm" onclick="exportBundle('json_bundle')">导出共享新闻包 (.json)</button>
+              <button class="btn btn-subtle btn-sm" onclick="exportBundle('markdown')">导出 Markdown 周报 (.md)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Shared Links / News Bundle Import -->
+        <div class="tab-pane to-right" id="tab-import" data-idx="1">
+          <div class="setting-group">
+            <p class="hint">
+              支持直接粘贴单条/多条 RSS 链接、共享源清单链接（OPML / TXT / JSON），或粘贴/上传他人导出的共享新闻包（.json）。
+            </p>
+            <div style="display:grid; grid-template-columns: 1fr 130px; gap:12px;">
+              <div class="field">
+                <label for="importName">来源名称（可选）</label>
+                <input type="text" id="importName" placeholder="例如：学校官网 / 共享国际源" />
+              </div>
+              <div class="field">
+                <label for="importRegion">区域</label>
+                <select id="importRegion">
+                  <option value="domestic">国内</option>
+                  <option value="international">国际</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="importTextarea">粘贴共享链接或 JSON / OPML 内容</label>
+              <textarea id="importTextarea" rows="7" placeholder="每行一个 https://... 链接，或直接上传本地文件"></textarea>
+            </div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+              <label class="btn btn-subtle btn-sm" style="cursor:pointer;">
+                选择本地文件 (.json / .txt / .opml)
+                <input type="file" accept=".json,.txt,.opml,.xml" style="display:none;" onchange="handleFileUpload(event)" />
+              </label>
+              <button class="btn btn-primary btn-sm" onclick="submitImport()">识别并导入</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Manage Custom Sources -->
+        <div class="tab-pane to-right" id="tab-sources" data-idx="2">
+          <div id="customSourceList" class="hint">暂无自定义共享源</div>
+        </div>
+
+        <!-- Tab 4: Source Status -->
+        <div class="tab-pane to-right" id="tab-status" data-idx="3">
+          <div id="statusTableWrap" class="hint">尚未执行抓取</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let currentItems = [];
+    let customSources = [];
+    let lastStatuses = [];
+    let lastMeta = null;
+
+    /* Client-side mirror of title cleaning so toggles and refreshes always clean instantly */
+    const LEADING_BRACKET_RE = /^\s*(?:[（(][^（）()]{1,32}[）)]|[【\[][^【】\[\]]{1,32}[】\]])\s*/;
+    const TRAILING_BRACKET_RE = /\s*(?:[（(][^（）()]{1,32}[）)]|[【\[][^【】\[\]]{1,32}[】\]])\s*$/;
+    const PURE_ASCII_TAG_RE = /^[（(\[]\s*[A-Za-z0-9.+-]{1,8}\s*[）)\]]$/;
+
+    function cleanTitleClient(title) {
+      let text = String(title || "").trim();
+      if (!text) return "";
+      for (let round = 0; round < 4; round++) {
+        const before = text;
+
+        const mLead = text.match(LEADING_BRACKET_RE);
+        if (mLead) {
+          const cand = text.slice(mLead[0].length).trim();
+          if (cand.length >= 6) text = cand;
+        }
+
+        const mTrail = text.match(TRAILING_BRACKET_RE);
+        if (mTrail) {
+          const tag = mTrail[0].trim();
+          const cand = text.slice(0, mTrail.index).trim();
+          if (cand.length >= 6 && !PURE_ASCII_TAG_RE.test(tag)) {
+            text = cand;
+          }
+        }
+
+        if (/[｜|丨]/.test(text)) {
+          const parts = text.split(/\s*[｜|丨]\s*/).map(s => s.trim()).filter(Boolean);
+          if (parts.length >= 2) {
+            const left = parts[0];
+            const rightAll = parts.slice(1).join(" ").trim();
+            const leftAll = parts.slice(0, -1).join(" ").trim();
+            const right = parts[parts.length - 1];
+            if (
+              right.length <= 14 &&
+              leftAll.length >= 10 &&
+              leftAll.length >= right.length + 3 &&
+              !/[？！，：]/.test(right)
+            ) {
+              text = leftAll;
+            } else if (rightAll.length >= 7 && (left.length <= 22 || rightAll.length >= left.length)) {
+              text = rightAll;
+            }
+          }
+        }
+
+        text = text.replace(/^[\s｜|丨·—-]+|[\s｜|丨·—-]+$/g, "");
+        if (text === before) break;
+      }
+      return text || String(title || "").trim();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove("show"), 2200);
+    }
+
+    function syncQuickNumPills() {
+      const val = String(document.getElementById("limitInput").value);
+      const slider = document.getElementById("quickSlider");
+      let matchedIdx = -1;
+      document.querySelectorAll(".quick-nums .pill").forEach(p => {
+        const isMatch = p.dataset.num === val;
+        p.classList.toggle("active", isMatch);
+        if (isMatch) matchedIdx = Number(p.dataset.idx);
+      });
+      if (matchedIdx >= 0) {
+        slider.style.opacity = "1";
+        slider.style.transform = `translateX(${matchedIdx * 100}%)`;
+      } else {
+        slider.style.opacity = "0";
+      }
+    }
+
+    function setLimit(val) {
+      document.getElementById("limitInput").value = val;
+      syncQuickNumPills();
+      savePrefs();
+    }
+
+    function getCheckedCategories() {
+      return Array.from(document.querySelectorAll("#catChecks input:checked")).map(i => i.value);
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function updateStatusSummary() {
+      const modeText = document.getElementById("modeSelect").value === "campus"
+        ? "校园网免梯子直连"
+        : "全源模式（含海外原媒）";
+      const box = document.getElementById("statusBox");
+      if (!lastMeta) {
+        box.innerHTML = `当前模式：${modeText}<br/>点击上方按钮即可获取过去一周新闻标题`;
+        return;
+      }
+      const okCnt = lastStatuses.filter(s => s.ok).length;
+      const srcInfo = lastStatuses.length ? ` · 源正常 ${okCnt}/${lastStatuses.length}` : "";
+      box.innerHTML = `当前模式：${modeText}<br/>范围：${lastMeta.window_start} ~ ${lastMeta.window_end}${srcInfo}`;
+    }
+
+    const PREFS_KEY = "weekly_news_workbench_prefs_v1";
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (!raw) return;
+        const p = JSON.parse(raw);
+        if (p.limit) document.getElementById("limitInput").value = p.limit;
+        if (p.days) document.getElementById("daysSelect").value = p.days;
+        if (p.mode) document.getElementById("modeSelect").value = p.mode;
+        if (p.sort) document.getElementById("sortSelect").value = p.sort;
+        if (typeof p.strict === "boolean") document.getElementById("strictCheck").checked = p.strict;
+        if (typeof p.cleanTitle === "boolean") document.getElementById("cleanTitleCheck").checked = p.cleanTitle;
+        if (typeof p.prefixLine === "string") document.getElementById("prefixLineInput").value = p.prefixLine;
+      } catch (e) {}
+    }
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify({
+          limit: document.getElementById("limitInput").value,
+          days: document.getElementById("daysSelect").value,
+          mode: document.getElementById("modeSelect").value,
+          sort: document.getElementById("sortSelect").value,
+          strict: document.getElementById("strictCheck").checked,
+          cleanTitle: document.getElementById("cleanTitleCheck").checked,
+          prefixLine: document.getElementById("prefixLineInput").value,
+        }));
+      } catch (e) {}
+    }
+
+    async function loadConfig() {
+      loadPrefs();
+      syncQuickNumPills();
+      try {
+        const res = await fetch("/api/config");
+        const data = await res.json();
+        if (!data.ok) return;
+        customSources = data.custom_sources || [];
+        lastStatuses = data.last_statuses || [];
+        document.getElementById("proxyInput").value = data.proxy_url || "";
+        renderCustomSources();
+        renderStatusTable();
+        updateStatusSummary();
+        if (data.cached_count > 0) {
+          await fetchNews(true);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    async function fetchNews(fromCache = false) {
+      const fetchBtn = document.getElementById("fetchBtn");
+      const cacheBtn = document.getElementById("cacheBtn");
+      const rail = document.getElementById("progressRail");
+      const ta = document.getElementById("outputText");
+
+      fetchBtn.disabled = true;
+      cacheBtn.disabled = true;
+      rail.classList.add("active");
+      ta.classList.add("updating");
+
+      if (fromCache) {
+        cacheBtn.innerHTML = `<span class="spinner spinner-dark"></span> 正在筛选…`;
+      } else {
+        fetchBtn.innerHTML = `<span class="spinner"></span> 正在获取新闻…`;
+      }
+
+      try {
+        const payload = {
+          days: Number(document.getElementById("daysSelect").value) || 7,
+          limit: Number(document.getElementById("limitInput").value) || 45,
+          mode: document.getElementById("modeSelect").value,
+          sort_mode: document.getElementById("sortSelect").value,
+          categories: getCheckedCategories(),
+          keyword: document.getElementById("keywordInput").value.trim(),
+          exclude_keyword: document.getElementById("excludeInput").value.trim(),
+          strict_news: document.getElementById("strictCheck").checked,
+          clean_titles: document.getElementById("cleanTitleCheck").checked,
+          from_cache: fromCache,
+        };
+        const res = await fetch("/api/fetch", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast("获取失败：" + (data.message || "未知错误"));
+          return;
+        }
+        currentItems = data.items || [];
+        lastMeta = data;
+        if (data.statuses && data.statuses.length) {
+          lastStatuses = data.statuses;
+          renderStatusTable();
+        }
+        renderOutput(true, false);
+        updateStatusSummary();
+        showToast(fromCache
+          ? `已筛选出 ${currentItems.length} 条新闻`
+          : `获取完成，共 ${currentItems.length} 条新闻`);
+      } catch (e) {
+        showToast("请求失败，请确认服务正在运行");
+      } finally {
+        fetchBtn.disabled = false;
+        cacheBtn.disabled = false;
+        rail.classList.remove("active");
+        ta.classList.remove("updating");
+        fetchBtn.textContent = "获取过去一周新闻";
+        cacheBtn.textContent = "仅按当前条件筛选";
+      }
+    }
+
+    function getFormattedTitles() {
+      const doClean = document.getElementById("cleanTitleCheck").checked;
+      return currentItems
+        .map(i => (doClean ? cleanTitleClient(i.title) : String(i.title || "").trim()))
+        .filter(Boolean);
+    }
+
+    function renderOutput(animate = false, preserveScroll = false) {
+      const ta = document.getElementById("outputText");
+      const countTag = document.getElementById("countTag");
+      const titles = getFormattedTitles();
+      const prevScroll = ta.scrollTop;
+
+      const applyText = () => {
+        countTag.textContent = `${titles.length} 条`;
+        if (!titles.length) {
+          ta.value = "";
+        } else {
+          const prefixLine = (document.getElementById("prefixLineInput")?.value || "").trim();
+          const lines = prefixLine ? [prefixLine, ...titles] : titles;
+          ta.value = lines.join("\n");
+        }
+        ta.scrollTop = preserveScroll ? prevScroll : 0;
+      };
+
+      if (animate) {
+        ta.classList.add("updating");
+        setTimeout(() => {
+          applyText();
+          requestAnimationFrame(() => ta.classList.remove("updating"));
+        }, 100);
+      } else {
+        applyText();
+      }
+    }
+
+    async function copyOutput() {
+      const text = document.getElementById("outputText").value.trim();
+      if (!text) {
+        showToast("输出区暂无内容");
+        return;
+      }
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("已复制到剪贴板");
+      } catch (e) {
+        const ta = document.getElementById("outputText");
+        ta.select();
+        document.execCommand("copy");
+        showToast("已复制到剪贴板");
+      }
+    }
+
+    function downloadTxt() {
+      const text = document.getElementById("outputText").value.trim();
+      if (!text) {
+        showToast("输出区暂无内容");
+        return;
+      }
+      const dateStr = new Date().toISOString().slice(0, 10);
+      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `news_titles_${dateStr}.txt`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast("已导出 TXT 文件");
+    }
+
+    async function exportBundle(format) {
+      if (!currentItems.length) {
+        showToast("请先获取新闻");
+        return;
+      }
+      const doClean = document.getElementById("cleanTitleCheck").checked;
+      const itemsToExport = currentItems.map(it => ({
+        ...it,
+        title: doClean ? cleanTitleClient(it.title) : it.title,
+      }));
+      const res = await fetch("/api/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: itemsToExport,
+          format,
+          include_tag: false,
+          days: Number(document.getElementById("daysSelect").value) || 7,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast("导出失败");
+        return;
+      }
+      const blob = new Blob([data.content], { type: "text/plain;charset=utf-8" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = data.filename;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showToast(`已导出 ${data.filename}`);
+    }
+
+    /* Zero-jump Settings Modal & Smooth Directional Tab Slider */
+    function positionTabSlider(instant = false) {
+      const activeBtn = document.querySelector("#settingsTabs .tab-btn.active");
+      const slider = document.getElementById("tabSlider");
+      if (!activeBtn || !slider) return;
+      if (instant) slider.classList.add("no-anim");
+      slider.style.width = `${activeBtn.offsetWidth}px`;
+      slider.style.transform = `translateX(${activeBtn.offsetLeft}px)`;
+      if (instant) {
+        void slider.offsetWidth;
+        requestAnimationFrame(() => slider.classList.remove("no-anim"));
+      }
+    }
+
+    function openSettings(tab = "general") {
+      const backdrop = document.getElementById("settingsBackdrop");
+      backdrop.inert = false;
+      backdrop.classList.add("open");
+      switchTab(tab, true);
+    }
+
+    function closeSettings() {
+      const backdrop = document.getElementById("settingsBackdrop");
+      backdrop.classList.remove("open");
+      backdrop.inert = true;
+    }
+
+    function switchTab(tab, instant = false) {
+      const buttons = Array.from(document.querySelectorAll("#settingsTabs .tab-btn"));
+      const targetBtn = buttons.find(b => b.dataset.tab === tab);
+      if (!targetBtn) return;
+      const nextIdx = Number(targetBtn.dataset.idx);
+
+      buttons.forEach(b => b.classList.toggle("active", b === targetBtn));
+
+      document.querySelectorAll("#tabStage .tab-pane").forEach(pane => {
+        const idx = Number(pane.dataset.idx);
+        pane.classList.remove("active", "to-left", "to-right");
+        if (idx === nextIdx) {
+          pane.classList.add("active");
+        } else if (idx < nextIdx) {
+          pane.classList.add("to-left");
+        } else {
+          pane.classList.add("to-right");
+        }
+      });
+
+      requestAnimationFrame(() => positionTabSlider(instant));
+    }
+
+    window.addEventListener("resize", () => positionTabSlider(true));
+    document.addEventListener("keydown", e => {
+      if (e.key === "Escape") closeSettings();
+    });
+    ["limitInput", "keywordInput", "excludeInput"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener("keydown", e => {
+          if (e.key === "Enter") fetchNews(true);
+        });
+      }
+    });
+
+    function handleFileUpload(ev) {
+      const file = ev.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("importTextarea").value = reader.result;
+        showToast(`已载入 ${file.name}，点击「识别并导入」生效`);
+      };
+      reader.readAsText(file, "utf-8");
+    }
+
+    async function submitImport() {
+      const content = document.getElementById("importTextarea").value.trim();
+      if (!content) {
+        showToast("请先粘贴共享链接或选择文件");
+        return;
+      }
+      const res = await fetch("/api/import", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          content,
+          name: document.getElementById("importName").value.trim(),
+          region: document.getElementById("importRegion").value,
+          category: "custom",
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        showToast("导入失败：" + (data.message || ""));
+        return;
+      }
+      showToast(data.message);
+      document.getElementById("importTextarea").value = "";
+      document.getElementById("importName").value = "";
+      customSources = data.custom_sources || customSources;
+      renderCustomSources();
+      if (data.imported_news_count > 0) {
+        closeSettings();
+        await fetchNews(true);
+      } else {
+        switchTab("sources");
+      }
+    }
+
+    function renderCustomSources() {
+      const wrap = document.getElementById("customSourceList");
+      if (!customSources.length) {
+        wrap.innerHTML = `<div class="hint">暂无自定义共享源，可在「导入共享链接」中添加。</div>`;
+        return;
+      }
+      wrap.innerHTML = customSources.map((s, idx) => `
+        <div class="source-row sq-sm">
+          <div style="min-width:0;flex:1;">
+            <div style="font-weight:600;">${escapeHtml(s.name)}</div>
+            <div style="color:var(--muted);font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(s.url)}</div>
+          </div>
+          <label style="font-size:12px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;">
+            <input type="checkbox" ${s.enabled !== false ? "checked" : ""} onchange="toggleSource(${idx}, this.checked)" /> 启用
+          </label>
+          <button class="btn btn-sm btn-danger" onclick="deleteSource(${idx})">删除</button>
+        </div>
+      `).join("");
+    }
+
+    async function toggleSource(idx, enabled) {
+      const src = customSources[idx];
+      if (!src) return;
+      const res = await fetch("/api/sources/toggle", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: src.url, enabled }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        customSources = data.custom_sources;
+        showToast(enabled ? "已启用" : "已停用");
+      }
+    }
+
+    async function deleteSource(idx) {
+      const src = customSources[idx];
+      if (!src) return;
+      const res = await fetch("/api/sources/delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: src.url }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        customSources = data.custom_sources;
+        renderCustomSources();
+        showToast("已删除");
+      }
+    }
+
+    async function saveProxy() {
+      const proxy_url = document.getElementById("proxyInput").value.trim();
+      const res = await fetch("/api/proxy", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ proxy_url }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showToast(proxy_url ? "代理已保存" : "已切换为直连");
+      }
+    }
+
+    function renderStatusTable() {
+      const wrap = document.getElementById("statusTableWrap");
+      if (!lastStatuses.length) {
+        wrap.innerHTML = `<div class="hint">尚未执行在线获取。</div>`;
+        return;
+      }
+      wrap.innerHTML = `
+        <table class="status-table">
+          <thead>
+            <tr><th>数据源</th><th>直连</th><th>状态</th><th>条数</th><th>耗时</th></tr>
+          </thead>
+          <tbody>
+            ${lastStatuses.map(s => `
+              <tr>
+                <td>${escapeHtml(s.name)}</td>
+                <td>${s.campus_direct ? "免梯子" : "海外"}</td>
+                <td class="${s.ok ? "status-ok" : "status-fail"}">${s.ok ? "正常" : "失败"}</td>
+                <td>${s.kept_count}/${s.fetched_count}</td>
+                <td>${s.elapsed_ms} ms</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    ["limitInput", "daysSelect", "modeSelect", "sortSelect", "strictCheck", "cleanTitleCheck", "prefixLineInput"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.addEventListener("change", savePrefs);
+    });
+
+    /* Heartbeat & clean auto-exit when browser tab closes */
+    function sendHeartbeat() {
+      fetch("/api/heartbeat", { method: "POST", keepalive: true }).catch(() => {});
+    }
+    sendHeartbeat();
+    setInterval(sendHeartbeat, 3000);
+    window.addEventListener("pagehide", () => {
+      try {
+        navigator.sendBeacon("/api/bye");
+      } catch (e) {}
+    });
+
+    loadConfig();
+  </script>
+</body>
+</html>
