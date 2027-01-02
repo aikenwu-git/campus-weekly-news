@@ -792,6 +792,12 @@
               </div>
               <div class="check-row">
                 <label>
+                  <input type="checkbox" id="safeIntlCheck" checked onchange="savePrefs(); if (lastMeta) fetchNews(true);" />
+                  国际源校园播报内容安全筛选（仅对海外媒体生效，自动过滤涉政/敏感评论，国内源不受影响）
+                </label>
+              </div>
+              <div class="check-row">
+                <label>
                   <input type="checkbox" id="cleanTitleCheck" checked onchange="renderOutput(true, true)" />
                   自动修缮标题（去掉首尾括号标签、栏目名与竖线前缀）
                 </label>
@@ -998,6 +1004,7 @@
         if (p.mode) document.getElementById("modeSelect").value = p.mode;
         if (p.sort) document.getElementById("sortSelect").value = p.sort;
         if (typeof p.strict === "boolean") document.getElementById("strictCheck").checked = p.strict;
+        if (typeof p.safeIntl === "boolean") document.getElementById("safeIntlCheck").checked = p.safeIntl;
         if (typeof p.cleanTitle === "boolean") document.getElementById("cleanTitleCheck").checked = p.cleanTitle;
         if (typeof p.autoFetch === "boolean") document.getElementById("autoFetchCheck").checked = p.autoFetch;
         if (typeof p.prefixLine === "string") document.getElementById("prefixLineInput").value = p.prefixLine;
@@ -1012,6 +1019,7 @@
           mode: document.getElementById("modeSelect").value,
           sort: document.getElementById("sortSelect").value,
           strict: document.getElementById("strictCheck").checked,
+          safeIntl: document.getElementById("safeIntlCheck").checked,
           cleanTitle: document.getElementById("cleanTitleCheck").checked,
           autoFetch: document.getElementById("autoFetchCheck").checked,
           prefixLine: document.getElementById("prefixLineInput").value,
@@ -1082,6 +1090,7 @@
           keyword: document.getElementById("keywordInput").value.trim(),
           exclude_keyword: document.getElementById("excludeInput").value.trim(),
           strict_news: document.getElementById("strictCheck").checked,
+          safe_intl_filter: document.getElementById("safeIntlCheck").checked,
           clean_titles: document.getElementById("cleanTitleCheck").checked,
           from_cache: fromCache,
         };
@@ -1419,7 +1428,7 @@
       `;
     }
 
-    ["limitInput", "daysSelect", "modeSelect", "sortSelect", "strictCheck", "cleanTitleCheck", "autoFetchCheck", "prefixLineInput"].forEach(id => {
+    ["limitInput", "daysSelect", "modeSelect", "sortSelect", "strictCheck", "safeIntlCheck", "cleanTitleCheck", "autoFetchCheck", "prefixLineInput"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("change", savePrefs);
     });

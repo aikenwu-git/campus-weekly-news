@@ -113,6 +113,78 @@ NOISE_PATTERNS = [
     "辟谣｜",
 ]
 
+# 国内权威/主流数据源前缀（不受国际源敏感词过滤影响）
+DOMESTIC_TRUSTED_SOURCE_PREFIXES = (
+    "央视网",
+    "中新网",
+    "新浪",
+    "IT之家",
+)
+
+# 国际源校园播报内容安全过滤：仅对海外媒体生效，默认开启（可在设置中手动切换）
+INTL_SENSITIVE_DIRECT_TERMS = (
+    # 中文涉政/体制攻击/领土主权敏感词
+    "强权", "极权", "专制", "独裁", "威权", "中共", "共产党", "政权",
+    "六四", "天安门", "法轮功", "达赖", "藏独", "疆独", "台独", "港独",
+    "集中营", "再教育营", "维吾尔", "人权迫害", "异见人士", "异议人士",
+    "政治犯", "言论审查", "新闻审查", "网络审查", "政治清洗", "政变",
+    "颠覆政权", "反共", "民主运动", "镇压抗议", "国安法打压", "武统",
+    "入侵台湾", "中国崩溃", "体制崩溃", "牢不可破的强权",
+    # 英文对应敏感词
+    "ccp", "chinese communist", "communist party of china", "xi jinping",
+    "tiananmen", "uyghur", "uighur", "xinjiang", "falun gong", "dalai lama",
+    "tibetan independence", "taiwan independence", "hong kong crackdown",
+    "hong kong protest", "national security law", "dissident", "political prisoner",
+    "authoritarian", "totalitarian", "dictator", "dictatorship", "autocrat",
+    "regime collapse", "human rights abuse", "forced labor", "censorship",
+    "pro-democracy", "china crackdown", "beijing crackdown", "invade taiwan",
+    "taiwan invasion", "political purge",
+)
+
+# 海外媒体涉及中国时的负面政治评论/意识形态框架组合词（须同时提及中国相关主体才过滤）
+INTL_CHINA_SUBJECT_TERMS = (
+    "中国", "中方", "北京", "大陆", "两岸", "台湾", "香港", "澳门",
+    "china", "chinese", "beijing", "prc", "taiwan", "hong kong",
+)
+
+INTL_CHINA_NEGATIVE_FRAME_TERMS = (
+    "苏联", "崩溃", "脆弱", "威胁", "野心", "霸权", "渗透", "间谍",
+    "打压", "监控", "洗脑", "宣传战", "倒退", "危机四伏", "清算", "镇压",
+    "人权", "自由倒退", "制裁中国", "脱钩断链", "敌对", "恐吓", "胁迫",
+    "soviet", "fragile", "brittle", "collapse", "threat", "spy", "espionage",
+    "surveillance", "propaganda", "aggression", "coercion", "coerce",
+    "backslide", "repression", "suppress", "suppression", "human rights",
+    "sanction", "intimidation", "purge", "crackdown", "tyranny",
+)
+
+
+def is_overseas_source(item: NewsItem) -> bool:
+    """Return True if the item comes from an overseas/non-domestic-trusted media source."""
+    src = (item.source or "").strip()
+    if any(src.startswith(prefix) for prefix in DOMESTIC_TRUSTED_SOURCE_PREFIXES):
+        return False
+    return True
+
+
+def is_safe_international_news(item: NewsItem) -> bool:
+    """Filter politically sensitive or hostile commentary from overseas sources for campus broadcast.
+
+    Domestic authoritative sources are never filtered by this check.
+    """
+    if not is_overseas_source(item):
+        return True
+
+    text = f"{item.title} {item.summary}".lower()
+    for term in INTL_SENSITIVE_DIRECT_TERMS:
+        if term in text:
+            return False
+
+    if any(subj in text for subj in INTL_CHINA_SUBJECT_TERMS):
+        if any(neg in text for neg in INTL_CHINA_NEGATIVE_FRAME_TERMS):
+            return False
+
+    return True
+
 # 具备实质信息价值的新闻特征词（用于提升“真新闻”排序权重）
 HARD_NEWS_BOOST_TERMS = [
     "发布",
@@ -215,6 +287,7 @@ def deduplicate_and_rank(
     categories: Optional[Iterable[str]] = None,
     strict_news: bool = True,
     clean_titles: bool = True,
+    safe_intl_filter: bool = True,
     sort_mode: str = "balanced",  # "balanced" | "latest" | "score"
     limit: Optional[int] = None,
 ) -> List[NewsItem]:
@@ -227,6 +300,8 @@ def deduplicate_and_rank(
     for raw_item in items:
         item = replace(raw_item, also_seen_in=list(raw_item.also_seen_in))
         if cat_set is not None and item.category not in cat_set:
+            continue
+        if safe_intl_filter and not is_safe_international_news(item):
             continue
         if strict_news and item.category != "custom" and not is_substantive_news(item):
             continue

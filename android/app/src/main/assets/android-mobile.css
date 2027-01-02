@@ -1,0 +1,329 @@
+/* Material 3 Expressive Mobile UI for Android WebView (Campus Weekly News) */
+:root {
+  --m3-surface: #f4f7fc;
+  --m3-card: #ffffff;
+  --m3-tonal: #e8f0fe;
+  --m3-tonal-ink: #174ea6;
+  --m3-ease: cubic-bezier(0.05, 0.7, 0.1, 1.0);
+  --m3-ease-std: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Lock page behind open modal so touching scrim never scrolls background */
+html.modal-locked,
+body.modal-locked {
+  overflow: hidden !important;
+  overscroll-behavior: none !important;
+}
+
+@media (max-width: 900px) {
+  html, body {
+    height: auto !important;
+    min-height: 100%;
+    overflow-y: auto;
+    background: var(--m3-surface) !important;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 100vh;
+    padding: 10px 12px 24px !important;
+    gap: 12px !important;
+    max-width: 100% !important;
+    animation: none !important;
+  }
+
+  .panel {
+    background: var(--m3-card) !important;
+    border: 1px solid rgba(15, 23, 42, 0.06) !important;
+    border-radius: 24px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 6px 20px -8px rgba(15, 23, 42, 0.08) !important;
+  }
+
+  /* Compact Material 3 Control Card */
+  .panel.sidebar {
+    padding: 16px 16px 14px !important;
+    gap: 12px !important;
+    overflow: visible !important;
+  }
+
+  .sidebar-head {
+    padding-bottom: 12px !important;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.06) !important;
+  }
+
+  .sidebar-head h1 {
+    font-size: 18px !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.2px !important;
+  }
+
+  /* Material 3 Filled Tonal Settings Pill */
+  .sidebar-head .btn {
+    background: var(--m3-tonal) !important;
+    color: var(--m3-tonal-ink) !important;
+    border: none !important;
+    border-radius: 999px !important;
+    padding: 7px 14px !important;
+    min-height: 36px !important;
+    font-size: 13px !important;
+  }
+
+  .field label {
+    font-size: 12.5px !important;
+    color: #475569 !important;
+  }
+
+  .field input[type="text"],
+  .field input[type="number"],
+  .field select,
+  .field textarea {
+    font-size: 15px !important;
+    padding: 11px 14px !important;
+    border-radius: 14px !important;
+    background: #f1f5f9 !important;
+    border: 1px solid transparent !important;
+  }
+  .field input:focus,
+  .field select:focus,
+  .field textarea:focus {
+    background: #ffffff !important;
+    border-color: #2563eb !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14) !important;
+  }
+
+  /* Hide redundant number box clutter slightly while keeping quick segmented pills crisp */
+  .quick-nums {
+    border-radius: 999px !important;
+    background: #eef2f8 !important;
+    padding: 4px !important;
+  }
+  .quick-slider {
+    border-radius: 999px !important;
+    transition: transform 0.34s var(--m3-ease), opacity 0.2s !important;
+  }
+  .pill {
+    padding: 8px 0 !important;
+    font-size: 13px !important;
+  }
+
+  /* Collapsible advanced filters accordion */
+  .m3-filter-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 9px 14px;
+    border: none;
+    border-radius: 14px;
+    background: #f1f5f9;
+    color: #334155;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.2s var(--m3-ease-std);
+  }
+  .m3-filter-toggle:active {
+    background: #e2e8f0;
+  }
+  .m3-filter-drawer {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.32s var(--m3-ease);
+  }
+  .m3-filter-drawer.open {
+    grid-template-rows: 1fr;
+  }
+  .m3-filter-inner {
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+  }
+  .m3-filter-drawer.open .m3-filter-inner {
+    padding-top: 6px;
+  }
+
+  .btn {
+    border-radius: 999px !important;
+    min-height: 44px !important;
+    font-size: 14px !important;
+    transition: transform 0.16s var(--m3-ease-std), background-color 0.2s !important;
+  }
+  .btn:active {
+    transform: scale(0.97) !important;
+  }
+  .btn-sm {
+    min-height: 36px !important;
+    font-size: 13px !important;
+    padding: 6px 14px !important;
+  }
+
+  .sidebar-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+  }
+  .sidebar-actions #fetchBtn {
+    grid-column: 1 / -1 !important;
+    min-height: 46px !important;
+    font-size: 14.5px !important;
+  }
+  .sidebar-actions #cacheBtn {
+    grid-column: 1 / -1 !important;
+    background: #f1f5f9 !important;
+    border-color: transparent !important;
+    color: #334155 !important;
+  }
+
+  .sidebar-status {
+    padding-top: 10px !important;
+    font-size: 12px !important;
+    border-top: 1px solid rgba(15, 23, 42, 0.06) !important;
+  }
+
+  /* News Output Card */
+  .panel.output-panel {
+    min-height: 58vh;
+    overflow: hidden;
+  }
+
+  .output-head {
+    padding: 14px 16px !important;
+    gap: 10px !important;
+  }
+
+  .output-tools {
+    width: 100%;
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px !important;
+  }
+
+  .output-tools .btn {
+    width: 100%;
+    min-height: 38px !important;
+    padding: 6px 8px !important;
+    font-size: 13px !important;
+  }
+
+  .output-textarea,
+  #outputText {
+    min-height: 52vh !important;
+    padding: 14px 16px 24px !important;
+    font-size: 14.5px !important;
+    line-height: 1.9 !important;
+  }
+
+  /* Material 3 Bottom Sheet Modal — ZERO backdrop-filter flicker & ZERO background scroll bleed */
+  .modal-backdrop {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: rgba(15, 23, 42, 0.46) !important;
+    padding: 0 !important;
+    align-items: flex-end !important;
+    touch-action: none !important;
+    transition: opacity 0.22s var(--m3-ease-std) !important;
+  }
+  .modal-backdrop:not(.open) {
+    display: flex !important;
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+  }
+  .modal-backdrop.open {
+    opacity: 1 !important;
+    visibility: visible !important;
+    pointer-events: auto !important;
+  }
+
+  .modal {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 82vh !important;
+    max-height: 86vh !important;
+    border-radius: 28px 28px 0 0 !important;
+    border: none !important;
+    box-shadow: 0 -8px 36px rgba(15, 23, 42, 0.18) !important;
+    transform: translate3d(0, 32px, 0) !important;
+    opacity: 0 !important;
+    transition: transform 0.28s var(--m3-ease), opacity 0.2s var(--m3-ease-std) !important;
+    will-change: transform, opacity;
+  }
+  .modal-backdrop.open .modal {
+    transform: translate3d(0, 0, 0) !important;
+    opacity: 1 !important;
+  }
+
+  .modal-top {
+    padding: 16px 18px 0 !important;
+  }
+  .modal-top::before {
+    content: "";
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.18);
+    margin: 0 auto 12px;
+  }
+
+  .tabs {
+    width: 100%;
+    display: flex !important;
+    border-radius: 999px !important;
+    padding: 3px !important;
+  }
+  .tab-slider {
+    border-radius: 999px !important;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 8px 8px !important;
+    font-size: 12.5px !important;
+    text-align: center;
+  }
+
+  .tab-pane {
+    padding: 16px 18px 28px !important;
+    overscroll-behavior: contain !important;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y !important;
+    transition: opacity 0.2s var(--m3-ease-std), transform 0.26s var(--m3-ease) !important;
+  }
+
+  /* Stack 2-column grids cleanly inside mobile Settings */
+  .setting-group > div[style*="grid-template-columns"] {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* Material 3 Compact Centered Bottom Snackbar (fixes right-side stretch bug!) */
+  .toast {
+    top: auto !important;
+    bottom: 20px !important;
+    left: 16px !important;
+    right: 16px !important;
+    margin: 0 auto !important;
+    width: fit-content !important;
+    max-width: calc(100vw - 32px) !important;
+    height: auto !important;
+    padding: 11px 18px !important;
+    border-radius: 999px !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    background: #1e293b !important;
+    color: #f8fafc !important;
+    text-align: center !important;
+    line-height: 1.45 !important;
+    white-space: normal !important;
+    transform: translate3d(0, 14px, 0) scale(0.96) !important;
+    transition: opacity 0.22s var(--m3-ease-std), transform 0.28s var(--m3-ease) !important;
+  }
+  .toast.show {
+    opacity: 1 !important;
+    transform: translate3d(0, 0, 0) scale(1) !important;
+  }
+}

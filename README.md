@@ -15,7 +15,7 @@
   </a>
   <img src="https://img.shields.io/badge/Python-3.9%2B-3776ab?style=flat-square&logo=python&logoColor=white" alt="Python 3.9+" />
   <img src="https://img.shields.io/badge/依赖-零第三方库-10b981?style=flat-square" alt="Zero Dependencies" />
-  <img src="https://img.shields.io/badge/平台-Windows%20%7C%20macOS%20%7C%20Linux-6366f1?style=flat-square" alt="Platforms" />
+  <img src="https://img.shields.io/badge/平台-Windows%20%7C%20Android%20%7C%20macOS%20%7C%20Linux-6366f1?style=flat-square" alt="Platforms" />
   <a href="LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-f59e0b?style=flat-square" alt="MIT License" />
   </a>
@@ -59,6 +59,7 @@
 | :--- | :--- | :--- |
 | 🪟 **Windows 单文件版** | `CampusWeeklyNews-*-win64.exe` | **推荐**：无需安装 Python，直接双击无黑框打开网页，关掉网页自动退出 |
 | 🪟 **Windows 压缩包版** | `CampusWeeklyNews-*-win64.zip` | 含 EXE 与说明文档，方便归档与传输 |
+| 🤖 **Android 手机版 (APK)** | `CampusWeeklyNews-*-android.apk` | **安卓 8.0+ 原生客户端**：Material 3 手机端适配、自适应图标、纯文本一键复制/系统分享与导出 TXT |
 | 🐧 **Linux 版 (x86_64)** | `CampusWeeklyNews-*-linux-x86_64.tar.gz` / `.zip` | 独立二进制可执行文件，解压运行 `./CampusWeeklyNews` |
 | 📦 **全平台源码绿色版** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖、内嵌离线思源黑体，支持 Windows / macOS（含 `.command` 启动器）/ Linux |
 
@@ -71,7 +72,7 @@
 | 功能 | 说明 |
 | :--- | :--- |
 | 🏫 **校园网免代理直连** | 默认接入 **央视网官方频道**（国内 / 国际 / 社会 / 科技 / 财经）、**中新网多频道**、**新浪科技/环球财经** 与 **IT之家**，无代理环境下即可稳定回溯过去 7 天国内与国际中文要闻 |
-| 🌐 **支持代理扩展多元外媒** | 如果本机配有 **HTTP 代理工具**，可在「设置」中填写代理地址并切换为 **「全源模式」**，一键扩展抓取 **BBC World、The Guardian、NYTimes World、NPR、Al Jazeera、Google News** 等多家国际主流媒体，并支持继续导入自定义外媒 RSS |
+| 🌐 **支持代理扩展多元外媒 + 国际内容安全筛选** | 如果本机配有 **HTTP 代理工具**，可在「设置」中填写代理地址并切换为 **「全源模式」**，一键扩展抓取 **BBC World、The Guardian、NYTimes World、NPR、Al Jazeera、Google News** 等外媒，并默认开启「国际源校园播报内容安全筛选」（仅对海外源生效，国内权威源不受影响，可在设置中自由切换） |
 | 🚫 **拒绝空洞热搜，只抓真新闻** | 内置严格真新闻质量过滤器，自动剔除娱乐八卦、综艺热搜水贴、促销软文与过短碎片标题 |
 | 🧹 **自动标题修缮** | 智能去除新闻源自带的栏目名与首尾括号标签（如 `（国际观察）`、`校馆弦歌｜`、`丨经参年终特稿`、`（社论）`），同时安全保留句中有效括号（如 `刚果（金）`、`中欧班列（西安）`） |
 | ⚖️ **过去一周均衡精选** | 支持自定义条数（快捷 `20 / 30 / 45 / 60`，默认 `45`）、时间范围（3/7/14 天）与包含/排除关键词，按日期与板块均衡抽取 |

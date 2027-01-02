@@ -21,3 +21,13 @@ custom_sources.json
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# Android Gradle build artifacts
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.apk
+*.aab
+*.jks
+*.keystore

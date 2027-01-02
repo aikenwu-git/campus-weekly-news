@@ -234,6 +234,7 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
         exclude_keyword = str(body.get("exclude_keyword") or "").strip() or None
         strict_news = bool(body.get("strict_news", True))
         clean_titles = bool(body.get("clean_titles", True))
+        safe_intl_filter = bool(body.get("safe_intl_filter", True))
         sort_mode = str(body.get("sort_mode") or "balanced")
         from_cache = bool(body.get("from_cache", False))
 
@@ -257,7 +258,7 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
 
             # Save full deduplicated pool to SQLite
             full_clean = deduplicate_and_rank(
-                raw_items, strict_news=False, sort_mode="latest", limit=None
+                raw_items, strict_news=False, safe_intl_filter=False, sort_mode="latest", limit=None
             )
             save_to_sqlite(DB_PATH, full_clean)
             # Only merge previously imported custom shared bundles from SQLite
@@ -277,6 +278,7 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
             categories=categories,
             strict_news=strict_news,
             clean_titles=clean_titles,
+            safe_intl_filter=safe_intl_filter,
             sort_mode=sort_mode,
             limit=None,
         )
