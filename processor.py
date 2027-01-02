@@ -160,6 +160,8 @@ INTL_CHINA_NEGATIVE_FRAME_TERMS = (
 
 def is_overseas_source(item: NewsItem) -> bool:
     """Return True if the item comes from an overseas/non-domestic-trusted media source."""
+    if item.category == "custom" and item.region == "domestic":
+        return False
     src = (item.source or "").strip()
     if any(src.startswith(prefix) for prefix in DOMESTIC_TRUSTED_SOURCE_PREFIXES):
         return False

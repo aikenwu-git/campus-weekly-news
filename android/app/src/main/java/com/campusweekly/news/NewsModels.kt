@@ -145,7 +145,8 @@ object NewsConfig {
     )
 
     fun buildRssSources(days: Int = DEFAULT_DAYS, mode: String = "campus"): List<RSSSource> {
-        val window = "${days.coerceAtLeast(1)}d"
+        val d = days.coerceAtLeast(1)
+        val window = "${d}d"
         val list = mutableListOf(
             RSSSource("中新网·国内要闻", "https://www.chinanews.com.cn/rss/china.xml", "domestic", "domestic", 1.35, true),
             RSSSource("中新网·国际要闻", "https://www.chinanews.com.cn/rss/world.xml", "international", "international", 1.35, true),
@@ -163,12 +164,12 @@ object NewsConfig {
                     RSSSource("NPR World", "https://feeds.npr.org/1004/rss.xml", "international", "international", 1.20, false),
                     RSSSource("Al Jazeera", "https://www.aljazeera.com/xml/rss/all.xml", "international", "international", 1.15, false),
                     RSSSource(
-                        "Google News 中文(近7天)",
+                        "Google News 中文(近${d}天)",
                         "https://news.google.com/rss/search?q=%E4%B8%AD%E5%9B%BD+when:$window&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
                         "domestic", "domestic", 1.15, false, isGoogleNews = true
                     ),
                     RSSSource(
-                        "Google News Global(近7天)",
+                        "Google News Global(近${d}天)",
                         "https://news.google.com/rss/search?q=(world+OR+global+OR+economy)+when:$window&hl=en-US&gl=US&ceid=US:en",
                         "international", "international", 1.15, false, isGoogleNews = true
                     ),

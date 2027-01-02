@@ -91,6 +91,7 @@ class LocalNewsServer(
                     method == "POST" && rawPath == "/api/sources/toggle" -> handleToggleSource(out, parseJson(bodyBytes))
                     method == "POST" && rawPath == "/api/sources/delete" -> handleDeleteSource(out, parseJson(bodyBytes))
                     method == "POST" && rawPath == "/api/proxy" -> handleProxy(out, parseJson(bodyBytes))
+                    method == "POST" && rawPath == "/api/settings" -> handleSaveSettings(out, parseJson(bodyBytes))
                     method == "POST" && rawPath == "/api/export" -> handleExport(out, parseJson(bodyBytes))
                     else -> sendBytes(out, 404, "text/plain; charset=utf-8", "Not Found".toByteArray(), false)
                 }
@@ -169,6 +170,7 @@ class LocalNewsServer(
             put("builtin_global_sources", builtinGlobal)
             put("cached_count", cachedCnt)
             put("last_statuses", statuses)
+            put("ui_settings", storage.loadUiSettings())
         }
         sendJson(out, resp)
     }
@@ -200,7 +202,12 @@ class LocalNewsServer(
         if (fromCache) {
             now = ZonedDateTime.now(NewsFetcher.LOCAL_ZONE)
             cutoff = now.minusDays(days.toLong())
-            rawItems = storage.loadItemsSince(cutoff.format(dateFmt))
+            val cached = storage.loadItemsSince(cutoff.format(dateFmt))
+            rawItems = if (mode == "campus") {
+                cached.filter { !NewsProcessor.isOverseasSource(it) }
+            } else {
+                cached
+            }
             statusesJson = synchronized(statusLock) { JSONArray(lastStatuses) }
         } else {
             val res = NewsFetcher.fetchAll(days, mode, storage)
@@ -289,12 +296,35 @@ class LocalNewsServer(
         sendJson(out, JSONObject().put("ok", true).put("custom_sources", newArr))
     }
 
+    private fun isValidProxyUrl(raw: String): Boolean {
+        if (raw.isEmpty()) return true
+        val lower = raw.lowercase()
+        val okScheme = lower.startsWith("http://") || lower.startsWith("https://") ||
+            lower.startsWith("socks5://") || lower.startsWith("socks5h://") || lower.startsWith("socks://")
+        if (!okScheme) return false
+        return try {
+            val uri = java.net.URI(raw)
+            !uri.host.isNullOrBlank()
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
     private fun handleProxy(out: OutputStream, body: JSONObject) {
         val proxyUrl = body.optString("proxy_url").trim()
+        if (!isValidProxyUrl(proxyUrl)) {
+            sendJson(out, JSONObject().put("ok", false).put("message", "代理地址格式无效，请使用 http:// 或 socks5:// 开头（例如 http://127.0.0.1:7890）"), 400)
+            return
+        }
         val cfg = storage.loadCustomConfig()
         cfg.put("proxy_url", proxyUrl)
         storage.saveCustomConfig(cfg)
         sendJson(out, JSONObject().put("ok", true).put("proxy_url", proxyUrl))
+    }
+
+    private fun handleSaveSettings(out: OutputStream, body: JSONObject) {
+        val saved = storage.saveUiSettings(body)
+        sendJson(out, JSONObject().put("ok", true).put("ui_settings", saved))
     }
 
     private fun handleExport(out: OutputStream, body: JSONObject) {
@@ -321,10 +351,12 @@ class LocalNewsServer(
                 "campus_ticker_list_$dateTag.txt" to lines
             }
             "markdown" -> {
+                val prefixLine = if (body.has("prefix_line")) body.optString("prefix_line") else "gztv.com/news"
                 val md = NewsProcessor.buildMarkdown(
                     items, days,
                     cutoff.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")),
                     now.format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")),
+                    prefixLine,
                 )
                 "campus_weekly_news_$dateTag.md" to md
             }

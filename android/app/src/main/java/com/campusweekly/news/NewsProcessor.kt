@@ -58,6 +58,7 @@ object NewsProcessor {
     )
 
     fun isOverseasSource(item: NewsItem): Boolean {
+        if (item.category == "custom" && item.region == "domestic") return false
         val src = item.source.trim()
         return DOMESTIC_TRUSTED_PREFIXES.none { src.startsWith(it) }
     }
@@ -338,13 +339,21 @@ object NewsProcessor {
         }
     }
 
-    fun buildMarkdown(items: List<NewsItem>, days: Int, cutoffStr: String, nowStr: String): String {
+    fun buildMarkdown(
+        items: List<NewsItem>,
+        days: Int,
+        cutoffStr: String,
+        nowStr: String,
+        prefixLine: String = "gztv.com/news",
+    ): String {
         val sb = StringBuilder()
         sb.append("# 过去 $days 天国内外新闻精选周报\n\n")
         sb.append("- **覆盖时间**：`$cutoffStr` ~ `$nowStr` (UTC+8)\n")
         sb.append("- **精选真新闻总计**：`${items.size}` 条\n\n")
         if (items.isNotEmpty()) {
-            sb.append("## 📰 精选新闻标题（可直接复制）\n\n```text\ngztv.com/news\n")
+            sb.append("## 📰 精选新闻标题（可直接复制）\n\n```text\n")
+            val pref = prefixLine.trim()
+            if (pref.isNotEmpty()) sb.append(pref).append('\n')
             for (it in items) sb.append(it.title).append('\n')
             sb.append("```\n\n")
         }

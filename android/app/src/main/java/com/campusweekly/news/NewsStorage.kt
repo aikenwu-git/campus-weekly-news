@@ -15,6 +15,7 @@ import javax.xml.parsers.DocumentBuilderFactory
 
 class NewsStorage(context: Context) : SQLiteOpenHelper(context, "campus_weekly_news.db", null, 1) {
     private val cfgFile = File(context.filesDir, "custom_sources.json")
+    private val uiSettingsFile = File(context.filesDir, "ui_settings.json")
 
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
@@ -129,6 +130,29 @@ class NewsStorage(context: Context) : SQLiteOpenHelper(context, "campus_weekly_n
     fun saveCustomConfig(cfg: JSONObject) {
         cfgFile.parentFile?.mkdirs()
         cfgFile.writeText(cfg.toString(2), Charsets.UTF_8)
+    }
+
+    @Synchronized
+    fun loadUiSettings(): JSONObject {
+        if (!uiSettingsFile.exists()) return JSONObject()
+        return try {
+            JSONObject(uiSettingsFile.readText(Charsets.UTF_8))
+        } catch (_: Throwable) {
+            JSONObject()
+        }
+    }
+
+    @Synchronized
+    fun saveUiSettings(patch: JSONObject): JSONObject {
+        val current = loadUiSettings()
+        val keys = patch.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            current.put(k, patch.get(k))
+        }
+        uiSettingsFile.parentFile?.mkdirs()
+        uiSettingsFile.writeText(current.toString(2), Charsets.UTF_8)
+        return current
     }
 
     fun importSharedContent(rawInput: String, defaultName: String, region: String, category: String): JSONObject {

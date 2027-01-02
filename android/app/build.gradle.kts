@@ -18,8 +18,8 @@ android {
         applicationId = "com.campusweekly.news"
         minSdk = 26
         targetSdk = 35
-        versionCode = 113
-        versionName = "1.1.3"
+        versionCode = 200
+        versionName = "2.0.0"
     }
 
     buildTypes {

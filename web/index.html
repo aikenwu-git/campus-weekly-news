@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>一周新闻采集工具</title>
+  <title>校园每周新闻 · Campus Weekly News</title>
   <link rel="icon" type="image/png" href="/favicon.png" />
   <style>
     @font-face {
@@ -411,6 +411,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
+      overscroll-behavior: contain;
       background: rgba(15, 23, 42, 0.34);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
@@ -443,6 +444,7 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      overscroll-behavior: contain;
       box-shadow: var(--shadow-modal);
       transform: translateY(10px) scale(0.975);
       opacity: 0;
@@ -664,7 +666,7 @@
     <!-- Left: Control Panel -->
     <aside class="panel sq-xl sidebar">
       <div class="sidebar-head">
-        <h1>一周新闻采集</h1>
+        <h1>校园每周新闻</h1>
         <button class="btn btn-subtle btn-sm" onclick="openSettings('general')">⚙️ 设置</button>
       </div>
 
@@ -727,6 +729,7 @@
         <textarea
           id="outputText"
           class="output-textarea"
+          oninput="syncManualCount()"
           placeholder="打开后会自动检测并获取过去一周最新新闻，也可随时点击左侧「获取过去一周新闻」手动刷新。"
         ></textarea>
       </div>
@@ -859,7 +862,7 @@
                 选择本地文件 (.json / .txt / .opml)
                 <input type="file" accept=".json,.txt,.opml,.xml" style="display:none;" onchange="handleFileUpload(event)" />
               </label>
-              <button class="btn btn-primary btn-sm" onclick="submitImport()">识别并导入</button>
+              <button class="btn btn-primary btn-sm" id="importSubmitBtn" onclick="submitImport()">识别并导入</button>
             </div>
           </div>
         </div>
@@ -994,37 +997,66 @@
 
     const PREFS_KEY = "weekly_news_workbench_prefs_v1";
 
+    function formatLocalDate() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, "0");
+      const day = String(d.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function applyPrefsObject(p) {
+      if (!p || typeof p !== "object") return;
+      if (p.limit) document.getElementById("limitInput").value = p.limit;
+      if (p.days) document.getElementById("daysSelect").value = p.days;
+      if (p.mode) document.getElementById("modeSelect").value = p.mode;
+      if (p.sort) document.getElementById("sortSelect").value = p.sort;
+      if (Array.isArray(p.categories) && p.categories.length) {
+        const set = new Set(p.categories);
+        document.querySelectorAll("#catChecks input[type='checkbox']").forEach(cb => {
+          cb.checked = set.has(cb.value);
+        });
+      }
+      if (typeof p.strict === "boolean") document.getElementById("strictCheck").checked = p.strict;
+      if (typeof p.safe_intl === "boolean") document.getElementById("safeIntlCheck").checked = p.safe_intl;
+      else if (typeof p.safeIntl === "boolean") document.getElementById("safeIntlCheck").checked = p.safeIntl;
+      if (typeof p.clean_title === "boolean") document.getElementById("cleanTitleCheck").checked = p.clean_title;
+      else if (typeof p.cleanTitle === "boolean") document.getElementById("cleanTitleCheck").checked = p.cleanTitle;
+      if (typeof p.auto_fetch === "boolean") document.getElementById("autoFetchCheck").checked = p.auto_fetch;
+      else if (typeof p.autoFetch === "boolean") document.getElementById("autoFetchCheck").checked = p.autoFetch;
+      if (typeof p.prefix_line === "string") document.getElementById("prefixLineInput").value = p.prefix_line;
+      else if (typeof p.prefixLine === "string") document.getElementById("prefixLineInput").value = p.prefixLine;
+    }
+
     function loadPrefs() {
       try {
         const raw = localStorage.getItem(PREFS_KEY);
         if (!raw) return;
-        const p = JSON.parse(raw);
-        if (p.limit) document.getElementById("limitInput").value = p.limit;
-        if (p.days) document.getElementById("daysSelect").value = p.days;
-        if (p.mode) document.getElementById("modeSelect").value = p.mode;
-        if (p.sort) document.getElementById("sortSelect").value = p.sort;
-        if (typeof p.strict === "boolean") document.getElementById("strictCheck").checked = p.strict;
-        if (typeof p.safeIntl === "boolean") document.getElementById("safeIntlCheck").checked = p.safeIntl;
-        if (typeof p.cleanTitle === "boolean") document.getElementById("cleanTitleCheck").checked = p.cleanTitle;
-        if (typeof p.autoFetch === "boolean") document.getElementById("autoFetchCheck").checked = p.autoFetch;
-        if (typeof p.prefixLine === "string") document.getElementById("prefixLineInput").value = p.prefixLine;
+        applyPrefsObject(JSON.parse(raw));
       } catch (e) {}
     }
 
     function savePrefs() {
+      const payload = {
+        limit: Number(document.getElementById("limitInput").value) || 45,
+        days: Number(document.getElementById("daysSelect").value) || 7,
+        mode: document.getElementById("modeSelect").value,
+        sort: document.getElementById("sortSelect").value,
+        categories: getCheckedCategories(),
+        strict: document.getElementById("strictCheck").checked,
+        safe_intl: document.getElementById("safeIntlCheck").checked,
+        clean_title: document.getElementById("cleanTitleCheck").checked,
+        auto_fetch: document.getElementById("autoFetchCheck").checked,
+        prefix_line: document.getElementById("prefixLineInput").value,
+      };
       try {
-        localStorage.setItem(PREFS_KEY, JSON.stringify({
-          limit: document.getElementById("limitInput").value,
-          days: document.getElementById("daysSelect").value,
-          mode: document.getElementById("modeSelect").value,
-          sort: document.getElementById("sortSelect").value,
-          strict: document.getElementById("strictCheck").checked,
-          safeIntl: document.getElementById("safeIntlCheck").checked,
-          cleanTitle: document.getElementById("cleanTitleCheck").checked,
-          autoFetch: document.getElementById("autoFetchCheck").checked,
-          prefixLine: document.getElementById("prefixLineInput").value,
-        }));
+        localStorage.setItem(PREFS_KEY, JSON.stringify(payload));
       } catch (e) {}
+      fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }).catch(() => {});
     }
 
     async function loadConfig() {
@@ -1038,6 +1070,10 @@
         const res = await fetch("/api/config");
         const data = await res.json();
         if (!data.ok) return;
+        if (data.ui_settings) {
+          applyPrefsObject(data.ui_settings);
+          syncQuickNumPills();
+        }
         customSources = data.custom_sources || [];
         lastStatuses = data.last_statuses || [];
         document.getElementById("proxyInput").value = data.proxy_url || "";
@@ -1180,20 +1216,32 @@
       }
     }
 
+    function syncManualCount() {
+      const ta = document.getElementById("outputText");
+      const prefixLine = (document.getElementById("prefixLineInput")?.value || "").trim();
+      const lines = ta.value.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+      const count = (prefixLine && lines.length && lines[0] === prefixLine)
+        ? lines.length - 1
+        : lines.length;
+      document.getElementById("countTag").textContent = `${count} 条`;
+    }
+
     function downloadTxt() {
       const text = document.getElementById("outputText").value.trim();
       if (!text) {
         showToast("输出区暂无内容");
         return;
       }
-      const dateStr = new Date().toISOString().slice(0, 10);
+      const dateStr = formatLocalDate();
+      const fname = `news_titles_${dateStr}.txt`;
       const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+      const blobUrl = URL.createObjectURL(blob);
       const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `news_titles_${dateStr}.txt`;
+      a.href = blobUrl;
+      a.download = fname;
       a.click();
-      URL.revokeObjectURL(a.href);
-      showToast("已导出 TXT 文件");
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+      showToast(`已保存到下载文件夹：${fname}`);
     }
 
     async function exportBundle(format) {
@@ -1201,33 +1249,39 @@
         showToast("请先获取新闻");
         return;
       }
-      const doClean = document.getElementById("cleanTitleCheck").checked;
-      const itemsToExport = currentItems.map(it => ({
-        ...it,
-        title: doClean ? cleanTitleClient(it.title) : it.title,
-      }));
-      const res = await fetch("/api/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          items: itemsToExport,
-          format,
-          include_tag: false,
-          days: Number(document.getElementById("daysSelect").value) || 7,
-        }),
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        showToast("导出失败");
-        return;
+      try {
+        const doClean = document.getElementById("cleanTitleCheck").checked;
+        const itemsToExport = currentItems.map(it => ({
+          ...it,
+          title: doClean ? cleanTitleClient(it.title) : it.title,
+        }));
+        const res = await fetch("/api/export", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            items: itemsToExport,
+            format,
+            include_tag: false,
+            days: Number(document.getElementById("daysSelect").value) || 7,
+            prefix_line: (document.getElementById("prefixLineInput")?.value || "").trim(),
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast("导出失败：" + (data.message || "未知错误"));
+          return;
+        }
+        const blob = new Blob([data.content], { type: "text/plain;charset=utf-8" });
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = data.filename;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 3000);
+        showToast(`已保存到下载文件夹：${data.filename}`);
+      } catch (e) {
+        showToast("导出失败，请检查本地服务是否正常");
       }
-      const blob = new Blob([data.content], { type: "text/plain;charset=utf-8" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = data.filename;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      showToast(`已导出 ${data.filename}`);
     }
 
     /* Zero-jump Settings Modal & Smooth Directional Tab Slider */
@@ -1300,6 +1354,7 @@
       reader.onload = () => {
         document.getElementById("importTextarea").value = reader.result;
         showToast(`已载入 ${file.name}，点击「识别并导入」生效`);
+        ev.target.value = "";
       };
       reader.readAsText(file, "utf-8");
     }
@@ -1310,31 +1365,45 @@
         showToast("请先粘贴共享链接或选择文件");
         return;
       }
-      const res = await fetch("/api/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content,
-          name: document.getElementById("importName").value.trim(),
-          region: document.getElementById("importRegion").value,
-          category: "custom",
-        }),
-      });
-      const data = await res.json();
-      if (!data.ok) {
-        showToast("导入失败：" + (data.message || ""));
-        return;
+      const btn = document.getElementById("importSubmitBtn");
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner"></span> 正在识别…`;
       }
-      showToast(data.message);
-      document.getElementById("importTextarea").value = "";
-      document.getElementById("importName").value = "";
-      customSources = data.custom_sources || customSources;
-      renderCustomSources();
-      if (data.imported_news_count > 0) {
-        closeSettings();
-        await fetchNews(true);
-      } else {
-        switchTab("sources");
+      try {
+        const res = await fetch("/api/import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            content,
+            name: document.getElementById("importName").value.trim(),
+            region: document.getElementById("importRegion").value,
+            category: "custom",
+          }),
+        });
+        const data = await res.json();
+        if (!data.ok) {
+          showToast("导入失败：" + (data.message || ""));
+          return;
+        }
+        showToast(data.message);
+        document.getElementById("importTextarea").value = "";
+        document.getElementById("importName").value = "";
+        customSources = data.custom_sources || customSources;
+        renderCustomSources();
+        if (data.imported_news_count > 0) {
+          closeSettings();
+          await fetchNews(true);
+        } else {
+          switchTab("sources");
+        }
+      } catch (e) {
+        showToast("导入请求失败，请检查网络与服务状态");
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = "识别并导入";
+        }
       }
     }
 
@@ -1361,44 +1430,58 @@
     async function toggleSource(idx, enabled) {
       const src = customSources[idx];
       if (!src) return;
-      const res = await fetch("/api/sources/toggle", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: src.url, enabled }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        customSources = data.custom_sources;
-        showToast(enabled ? "已启用" : "已停用");
+      try {
+        const res = await fetch("/api/sources/toggle", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: src.url, enabled }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          customSources = data.custom_sources;
+          showToast(enabled ? "已启用" : "已停用");
+        }
+      } catch (e) {
+        showToast("切换状态失败");
       }
     }
 
     async function deleteSource(idx) {
       const src = customSources[idx];
       if (!src) return;
-      const res = await fetch("/api/sources/delete", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url: src.url }),
-      });
-      const data = await res.json();
-      if (data.ok) {
-        customSources = data.custom_sources;
-        renderCustomSources();
-        showToast("已删除");
+      try {
+        const res = await fetch("/api/sources/delete", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ url: src.url }),
+        });
+        const data = await res.json();
+        if (data.ok) {
+          customSources = data.custom_sources;
+          renderCustomSources();
+          showToast("已删除");
+        }
+      } catch (e) {
+        showToast("删除失败");
       }
     }
 
     async function saveProxy() {
       const proxy_url = document.getElementById("proxyInput").value.trim();
-      const res = await fetch("/api/proxy", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ proxy_url }),
-      });
-      const data = await res.json();
-      if (data.ok) {
+      try {
+        const res = await fetch("/api/proxy", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ proxy_url }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok) {
+          showToast("保存失败：" + (data.message || "代理格式无效"));
+          return;
+        }
         showToast(proxy_url ? "代理已保存" : "已切换为直连");
+      } catch (e) {
+        showToast("保存代理失败");
       }
     }
 
@@ -1414,15 +1497,21 @@
             <tr><th>数据源</th><th>直连</th><th>状态</th><th>条数</th><th>耗时</th></tr>
           </thead>
           <tbody>
-            ${lastStatuses.map(s => `
+            ${lastStatuses.map(s => {
+              const errHint = !s.ok && s.error ? ` title="${escapeHtml(s.error)}"` : "";
+              const statusTxt = s.ok
+                ? "正常"
+                : `失败${s.error ? `（${escapeHtml(String(s.error).slice(0, 22))}）` : ""}`;
+              return `
               <tr>
                 <td>${escapeHtml(s.name)}</td>
                 <td>${s.campus_direct ? "免代理" : "配合代理"}</td>
-                <td class="${s.ok ? "status-ok" : "status-fail"}">${s.ok ? "正常" : "失败"}</td>
+                <td class="${s.ok ? "status-ok" : "status-fail"}"${errHint}>${statusTxt}</td>
                 <td>${s.kept_count}/${s.fetched_count}</td>
                 <td>${s.elapsed_ms} ms</td>
               </tr>
-            `).join("")}
+              `;
+            }).join("")}
           </tbody>
         </table>
       `;
@@ -1431,6 +1520,9 @@
     ["limitInput", "daysSelect", "modeSelect", "sortSelect", "strictCheck", "safeIntlCheck", "cleanTitleCheck", "autoFetchCheck", "prefixLineInput"].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.addEventListener("change", savePrefs);
+    });
+    document.querySelectorAll("#catChecks input[type='checkbox']").forEach(cb => {
+      cb.addEventListener("change", savePrefs);
     });
 
     /* Heartbeat & clean auto-exit when browser tab closes */

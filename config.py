@@ -68,7 +68,8 @@ def build_rss_sources(days: int = DEFAULT_DAYS, mode: str = "campus") -> List[RS
     mode="campus": Only China campus-network direct-access authoritative sources (no VPN required).
     mode="global": Campus sources + overseas direct media (requires proxy/VPN in mainland China).
     """
-    window = f"{max(1, days)}d"
+    d = max(1, days)
+    window = f"{d}d"
     sources: List[RSSSource] = [
         # --- 免代理直连权威中文媒体（国内 + 国际 + 财经 + 社会 + 科教文化） ---
         RSSSource(
@@ -165,7 +166,7 @@ def build_rss_sources(days: int = DEFAULT_DAYS, mode: str = "campus") -> List[RS
                     campus_direct=False,
                 ),
                 RSSSource(
-                    name="Google News 中文(近7天)",
+                    name=f"Google News 中文(近{d}天)",
                     url=f"https://news.google.com/rss/search?q=%E4%B8%AD%E5%9B%BD+when:{window}&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
                     region="domestic",
                     category="domestic",
@@ -174,7 +175,7 @@ def build_rss_sources(days: int = DEFAULT_DAYS, mode: str = "campus") -> List[RS
                     is_google_news=True,
                 ),
                 RSSSource(
-                    name="Google News Global(近7天)",
+                    name=f"Google News Global(近{d}天)",
                     url=f"https://news.google.com/rss/search?q=(world+OR+global+OR+economy)+when:{window}&hl=en-US&gl=US&ceid=US:en",
                     region="international",
                     category="international",

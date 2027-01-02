@@ -16,6 +16,14 @@
     }
   };
 
+  function formatLocalDate() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
   // 2. Native Android Downloads/CampusWeeklyNews TXT export
   window.downloadTxt = function () {
     const el = document.getElementById("outputText");
@@ -24,7 +32,7 @@
       if (typeof showToast === "function") showToast("输出区暂无内容");
       return;
     }
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = formatLocalDate();
     const res = window.AndroidBridge.saveTextFile(`news_titles_${dateStr}.txt`, text, "text/plain");
     if (typeof showToast === "function") {
       showToast(res.startsWith("ERROR:") ? res.slice(6) : `已保存至 ${res}`);
@@ -42,24 +50,31 @@
       ...it,
       title: doClean && typeof cleanTitleClient === "function" ? cleanTitleClient(it.title) : it.title,
     }));
-    const res = await fetch("/api/export", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        items: itemsToExport,
-        format,
-        days: Number(document.getElementById("daysSelect")?.value) || 7,
-      }),
-    });
-    const data = await res.json();
-    if (!data.ok) {
-      if (typeof showToast === "function") showToast("导出失败");
-      return;
-    }
-    const mime = format === "json_bundle" ? "application/json" : (format === "markdown" ? "text/markdown" : "text/plain");
-    const saved = window.AndroidBridge.saveTextFile(data.filename, data.content, mime);
-    if (typeof showToast === "function") {
-      showToast(saved.startsWith("ERROR:") ? saved.slice(6) : `已保存至 ${saved}`);
+    const prefixInput = document.getElementById("prefixLineInput");
+    const prefixLine = prefixInput ? prefixInput.value.trim() : "gztv.com/news";
+    try {
+      const res = await fetch("/api/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          items: itemsToExport,
+          format,
+          days: Number(document.getElementById("daysSelect")?.value) || 7,
+          prefix_line: prefixLine,
+        }),
+      });
+      const data = await res.json();
+      if (!data.ok) {
+        if (typeof showToast === "function") showToast(data.message || "导出失败");
+        return;
+      }
+      const mime = format === "json_bundle" ? "application/json" : (format === "markdown" ? "text/markdown" : "text/plain");
+      const saved = window.AndroidBridge.saveTextFile(data.filename, data.content, mime);
+      if (typeof showToast === "function") {
+        showToast(saved.startsWith("ERROR:") ? saved.slice(6) : `已保存至 ${saved}`);
+      }
+    } catch (err) {
+      if (typeof showToast === "function") showToast(`导出失败：${err && err.message ? err.message : err}`);
     }
   };
 

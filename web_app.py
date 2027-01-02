@@ -39,6 +39,33 @@ WEB_DIR = RESOURCE_DIR / "web"
 BASE_DIR = _resolve_data_dir()
 OUTPUT_DIR = BASE_DIR / "output"
 DB_PATH = OUTPUT_DIR / "news.db"
+UI_SETTINGS_PATH = BASE_DIR / "settings.json"
+
+
+def _load_ui_settings() -> Dict[str, Any]:
+    if not UI_SETTINGS_PATH.is_file():
+        return {}
+    try:
+        data = json.loads(UI_SETTINGS_PATH.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_ui_settings(patch: Dict[str, Any]) -> Dict[str, Any]:
+    cur = _load_ui_settings()
+    if isinstance(patch, dict):
+        cur.update(patch)
+    UI_SETTINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
+    UI_SETTINGS_PATH.write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+    return cur
+
+
+def _is_valid_proxy_url(raw: str) -> bool:
+    if not raw:
+        return True
+    parsed = urllib.parse.urlparse(raw)
+    return parsed.scheme.lower() in ("http", "https", "socks5", "socks5h", "socks") and bool(parsed.hostname)
 
 _LAST_STATUSES: List[Dict[str, Any]] = []
 _STATE_LOCK = threading.Lock()
@@ -169,6 +196,7 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
                     "builtin_global_sources": [s.name for s in global_rss],
                     "cached_count": len(cached_items),
                     "last_statuses": statuses,
+                    "ui_settings": _load_ui_settings(),
                 },
             )
             return
@@ -215,6 +243,9 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
         if path == "/api/proxy":
             self._handle_proxy(body)
             return
+        if path == "/api/settings":
+            self._handle_save_settings(body)
+            return
         if path == "/api/export":
             self._handle_export(body)
             return
@@ -244,6 +275,9 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
 
         if from_cache:
             raw_items = load_from_sqlite(DB_PATH, cutoff.strftime("%Y-%m-%d"))
+            if mode == "campus":
+                from processor import is_overseas_source
+                raw_items = [it for it in raw_items if not is_overseas_source(it)]
             with _STATE_LOCK:
                 statuses_dicts = list(_LAST_STATUSES)
             statuses_objs = []
@@ -371,10 +405,21 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
 
     def _handle_proxy(self, body: Dict[str, Any]) -> None:
         proxy_url = str(body.get("proxy_url") or "").strip()
+        if not _is_valid_proxy_url(proxy_url):
+            _json_response(
+                self,
+                {"ok": False, "message": "代理地址格式无效，请使用 http:// 或 socks5:// 开头（例如 http://127.0.0.1:7890）"},
+                400,
+            )
+            return
         cfg = load_custom_config(BASE_DIR)
         cfg["proxy_url"] = proxy_url
         save_custom_config(BASE_DIR, cfg)
         _json_response(self, {"ok": True, "proxy_url": proxy_url})
+
+    def _handle_save_settings(self, body: Dict[str, Any]) -> None:
+        saved = _save_ui_settings(body)
+        _json_response(self, {"ok": True, "ui_settings": saved})
 
     def _handle_export(self, body: Dict[str, Any]) -> None:
         raw_items = body.get("items") or []
@@ -398,7 +443,8 @@ class NewsWorkbenchHandler(BaseHTTPRequestHandler):
             content = "\n".join(lines)
             filename = f"campus_ticker_list_{date_tag}.txt"
         elif fmt == "markdown":
-            md_path = generate_markdown_report(OUTPUT_DIR, items, [], cutoff, now, days)
+            prefix_line = str(body.get("prefix_line")) if "prefix_line" in body else "gztv.com/news"
+            md_path = generate_markdown_report(OUTPUT_DIR, items, [], cutoff, now, days, prefix_line=prefix_line)
             content = md_path.read_text(encoding="utf-8")
             filename = f"campus_weekly_news_{date_tag}.md"
         else:

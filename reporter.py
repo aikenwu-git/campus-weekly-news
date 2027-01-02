@@ -58,6 +58,7 @@ def generate_markdown_report(
     days: int,
     max_per_day: int = 20,
     keyword: Optional[str] = None,
+    prefix_line: str = "gztv.com/news",
 ) -> Path:
     output_dir.mkdir(parents=True, exist_ok=True)
     date_tag = now.strftime("%Y-%m-%d")
@@ -89,7 +90,9 @@ def generate_markdown_report(
         lines.append("## 📰 精选新闻标题（可直接复制）")
         lines.append("")
         lines.append("```text")
-        lines.append("gztv.com/news")
+        pref = (prefix_line or "").strip()
+        if pref:
+            lines.append(pref)
         for it in items:
             lines.append(it.title)
         lines.append("```")
