@@ -1,0 +1,4 @@
+desktop-rust/**/*.rs linguist-detectable=true
+*.bat linguist-vendored
+*.vbs linguist-vendored
+*.command linguist-vendored
