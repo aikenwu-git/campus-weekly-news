@@ -193,22 +193,22 @@ jobs:
           changelog = f"## 🚀 本次更新内容（{tag}）\n" + "\n".join(bullets)
           template = textwrap.dedent("""
           ## 🌟 核心功能亮点
-          - 🦀 **全新 Rust 原生独立桌面引擎**：Windows / Linux 全面重构为 Rust 原生桌面应用，**零黑框、零外部 DLL 依赖、独立原生应用窗口**，启动秒开且 13 路并发抓取仅需约 `0.6s`
-          - 🏫 **校园网免代理直连**：内置央视网官方频道、中新网多频道、新浪科技/环球财经与 IT之家
-          - 🌐 **支持代理扩展多元外媒 + 内容安全筛选**：设置中可填 HTTP / SOCKS5 代理并切换「全源模式」，自由扩展 BBC / Guardian / NYTimes / NPR / Al Jazeera / Google News 等外媒，默认开启国际源校园安全过滤
-          - 🧹 **自动标题修缮 + 真新闻过滤 + 磁盘配置持久化**：智能去除栏目装饰与首尾括号标签，所有偏好与自定义首行永久落盘，重启零丢失
+          - 🦀 **全新 Rust 原生独立桌面引擎**：Windows / Linux 全面重构为 Rust 原生桌面应用，免装 Python、独立原生应用窗口、无黑框且启动迅速
+          - 🏫 **校园网免代理直连（13 个内置源）**：内置央视网官方频道、中新网多频道、新浪科技/环球财经与 IT之家，并发抓取过去数天权威中文要闻
+          - 🌐 **支持代理扩展多元外媒 + 内容安全筛选**：设置中可填 HTTP / SOCKS5 代理并切换「全源模式」，额外扩展 BBC / Guardian / NYTimes / NPR / Al Jazeera / Google News 等外媒，默认开启国际源校园安全过滤
+          - 🧹 **自动标题修缮 + 纯文本播报输出 + 配置持久化**：智能去除栏目装饰与首尾括号标签，支持直接手动微调并实时计数、纯文本一键复制（进 PR/剪映不串字体）与 TXT/Markdown/JSON 导出，所有偏好永久落盘
 
           ## 📦 下载说明（Windows / Android / Linux / macOS 通用版）
 
           | 平台 | 文件名 | 说明 |
           | :--- | :--- | :--- |
-          | 🪟 **Windows 原生单文件版 (Rust)** | `CampusWeeklyNews-*-win64.exe` | **推荐**：仅 ~12 MB，零依赖独立桌面窗口，双击即用 |
+          | 🪟 **Windows 原生单文件版 (Rust)** | `CampusWeeklyNews-*-win64.exe` | **推荐**：仅 ~12 MB，免装 Python、独立原生桌面窗口，双击即用 |
           | 🪟 **Windows 压缩包版 (Rust)** | `CampusWeeklyNews-*-win64.zip` | 含 Rust 原生 EXE 与说明文档，适合归档或转发 |
           | 🤖 **Android 手机版 (APK)** | `CampusWeeklyNews-*-android.apk` | **安卓 8.0+ 原生客户端**：Material 3 适配、配置持久化、纯文本一键复制 / 系统分享 / 导出 TXT |
           | 🐧 **Linux 原生版 (Rust x86_64)** | `CampusWeeklyNews-*-linux-x86_64.tar.gz` / `.zip` | 原生 Rust + WebKitGTK 桌面应用，解压运行 `./CampusWeeklyNews` |
-          | 📦 **全平台源码绿色版 (macOS 可用)** | `CampusWeeklyNews-*-portable-source.zip` | 零 `pip` 依赖、内嵌离线思源黑体，支持 macOS（双击 `.command`）/ Windows / Linux |
+          | 📦 **全平台源码绿色版 (macOS 可用)** | `CampusWeeklyNews-*-portable-source.zip` | 零第三方 `pip` 依赖、内嵌离线思源黑体，支持 macOS（双击 `macOS启动新闻工作台.command`）/ Windows / Linux |
 
-          > 💡 **纯净运行**：所有缓存与配置统一存放在系统 **`文档/CampusWeeklyNews`** 目录，不会在程序旁边生成杂乱文件；每次打开自动在线拉取过去一周最新权威新闻。
+          > 💡 **纯净运行**：所有缓存与配置统一存放在系统 **`文档/CampusWeeklyNews`** 目录，不会在程序旁边生成杂乱文件；默认打开即自动在线拉取最新权威新闻（可在设置中自由开关）。
           """).strip()
           Path("release_body.md").write_text(f"{template}\n\n{changelog}\n", encoding="utf-8")
           PY
